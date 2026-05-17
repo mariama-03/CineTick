@@ -260,24 +260,119 @@ On suit la convention **Conventional Commits** :
 <type>: <description courte en minuscules>
 ```
 
-| Type | Usage |
-|---|---|
-| `feat` | Nouvelle fonctionnalité |
-| `fix` | Correction de bug |
-| `docs` | Documentation uniquement |
-| `style` | Mise en forme (pas de logique) |
-| `refactor` | Refactorisation sans changement de comportement |
-| `chore` | Tâches de maintenance (deps, config…) |
-| `test` | Ajout ou modification de tests |
+La description doit être courte (max ~72 caractères), au présent, sans majuscule au début, sans point final.
 
-**Exemples :**
+---
+
+#### Types autorisés
+
+##### `feat` — Nouvelle fonctionnalité
+
+Utilisé quand tu ajoutes quelque chose qui n'existait pas encore : une nouvelle route, un nouveau composant, une nouvelle page, un nouveau comportement.
 
 ```bash
 git commit -m "feat: ajout de la route POST /api/reservations"
-git commit -m "fix: correction de l'expiration du token JWT"
-git commit -m "docs: mise à jour du README"
-git commit -m "chore: mise à jour de prisma vers 6.19"
+git commit -m "feat: création du composant PlanSalle interactif"
+git commit -m "feat: intégration du paiement Wave avec redirect"
+git commit -m "feat: génération du QR code après confirmation de paiement"
+git commit -m "feat: ajout de la page de sélection de siège"
 ```
+
+---
+
+##### `fix` — Correction de bug
+
+Utilisé quand tu corriges quelque chose qui ne fonctionnait pas comme prévu : erreur serveur, comportement inattendu, crash, mauvaise valeur retournée.
+
+```bash
+git commit -m "fix: correction de l'expiration du token JWT"
+git commit -m "fix: le middleware auth bloquait les routes publiques"
+git commit -m "fix: les sièges déjà réservés restaient sélectionnables"
+git commit -m "fix: le QR code ne se génère plus en double lors du refresh"
+git commit -m "fix: erreur 500 sur POST /paiements/webhook"
+```
+
+---
+
+##### `chore` — Maintenance et configuration
+
+Utilisé pour tout ce qui ne touche pas au code métier : installation de packages, modification de config, mise à jour de dépendances, ajout de scripts npm, configuration Git.
+
+```bash
+git commit -m "chore: ajout de nodemon en dépendance de développement"
+git commit -m "chore: mise à jour de prisma vers 6.19"
+git commit -m "chore: ajout du script db:seed dans package.json"
+git commit -m "chore: configuration de .gitignore"
+git commit -m "chore: initialisation du projet Vite + React"
+```
+
+---
+
+##### `docs` — Documentation
+
+Utilisé uniquement pour les modifications de fichiers de documentation : README, commentaires de code, fichiers `.md`, JSDoc.
+
+```bash
+git commit -m "docs: mise à jour du README avec les commandes Prisma"
+git commit -m "docs: ajout des commentaires sur le middleware JWT"
+git commit -m "docs: documentation des endpoints dans README"
+git commit -m "docs: ajout du .env.example"
+```
+
+---
+
+##### `style` — Mise en forme (sans logique)
+
+Utilisé pour les changements purement visuels ou de formatage qui ne modifient pas le comportement du code : indentation, espaces, virgules, ordre des imports, renommage de variables CSS.
+
+> ⚠️ `style` ne concerne **pas** le CSS ou le design de l'interface — pour ça, utilise `feat` ou `refactor`.
+
+```bash
+git commit -m "style: reformatage du fichier controllers/auth.js"
+git commit -m "style: correction de l'indentation dans seed.js"
+git commit -m "style: suppression des espaces en fin de ligne"
+git commit -m "style: réorganisation des imports dans App.jsx"
+```
+
+---
+
+##### `refactor` — Refactorisation
+
+Utilisé quand tu restructures ou réécris du code existant **sans changer son comportement** : découper une fonction trop longue, extraire un composant réutilisable, renommer une variable pour plus de clarté, simplifier une logique.
+
+```bash
+git commit -m "refactor: extraction de la logique JWT dans un service dédié"
+git commit -m "refactor: découpage du composant Reservation en sous-composants"
+git commit -m "refactor: remplacement des callbacks par async/await dans userController"
+git commit -m "refactor: centralisation des appels API dans le dossier services/"
+```
+
+---
+
+##### `test` — Tests
+
+Utilisé quand tu ajoutes, modifies ou corrige des tests unitaires ou d'intégration, ou des fichiers de collection Postman.
+
+```bash
+git commit -m "test: ajout des tests sur la route POST /auth/login"
+git commit -m "test: collection Postman Sprint 1 complète"
+git commit -m "test: cas d'erreur sur la réservation avec siège déjà pris"
+git commit -m "test: vérification du comportement du middleware auth sur routes protégées"
+```
+
+---
+
+#### Récapitulatif rapide
+
+| Type | Question à se poser |
+|---|---|
+| `feat` | Est-ce que j'ajoute quelque chose de nouveau ? |
+| `fix` | Est-ce que je corrige un bug ou une erreur ? |
+| `chore` | Est-ce que je touche à la config, aux deps, aux scripts ? |
+| `docs` | Est-ce que je modifie uniquement de la documentation ? |
+| `style` | Est-ce que je reformate du code sans changer son comportement ? |
+| `refactor` | Est-ce que je restructure du code sans ajouter ni corriger ? |
+| `test` | Est-ce que j'écris ou modifie des tests ? |
 
 ### Règles supplémentaires
 
