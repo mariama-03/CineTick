@@ -4,7 +4,7 @@ Projet académique réalisé dans le cadre du cours **MSI (Méthodes et Système
 École Supérieure Polytechnique — Université Cheikh Anta Diop (ESP/UCAD)  
 Année universitaire 2025–2026 · Superviseur : Dr. Samba Diaw
 
-**Équipe :** Olympe · Mohamed Aboubacar AW · Mariama Diallo · Manzidath Eniayeou
+**Équipe :** Mahuna Olympe ATCHATIN · Mohamed Aboubacar AW · Mariama Diallo · Manzidath Eniayeou
 
 ---
 
@@ -69,7 +69,7 @@ git --version
 ### 1. Cloner le dépôt
 
 ```bash
-git clone https://github.com/<org>/cinetick.git
+git clone https://github.com/Olympe976/CineTick.git
 cd cinetick
 ```
 
