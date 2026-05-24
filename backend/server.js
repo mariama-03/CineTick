@@ -5,12 +5,21 @@ const cors = require("cors");
 const helmet = require("helmet");
 const morgan = require("morgan");
 const rateLimit = require("express-rate-limit");
+const swaggerUi = require("swagger-ui-express");
 
 // Import des routes
 const authRoutes = require("./src/routes/auth.routes");
 
 // Import du gestionnaire d'erreurs (toujours le dernier middleware)
 const errorHandler = require("./src/middlewares/errorHandler");
+
+// swagger_output.json est généré par `npm run swagger` — absent au premier lancement
+let swaggerDocument;
+try {
+  swaggerDocument = require("./swagger_output.json");
+} catch {
+  swaggerDocument = null;
+}
 
 const app = express();
 
@@ -69,6 +78,12 @@ app.get("/", (req, res) => {
   res.json({ message: "API CinéTick fonctionne ✓", version: "1.0.0" });
 });
 
+
+// =========================== DOCUMENTATION SWAGGER =============================
+// Accessible sur /api/docs — générer d'abord avec `npm run swagger`
+if (swaggerDocument) {
+  app.use("/api/docs", swaggerUi.serve, swaggerUi.setup(swaggerDocument));
+}
 
 // =========================== ROUTES MÉTIER =====================================
 // Toutes les routes auth sont préfixées /api/auth

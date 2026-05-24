@@ -4,4 +4,6 @@ node_modules
 
 /generated/prisma
 
-../JOURNAL.md
+# Fichier généré par swagger-autogen — ne pas commiter
+swagger_output.json
+
