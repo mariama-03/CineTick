@@ -3,3 +3,7 @@ node_modules
 .env
 
 /generated/prisma
+
+# Fichier généré par swagger-autogen — ne pas commiter
+swagger_output.json
+
