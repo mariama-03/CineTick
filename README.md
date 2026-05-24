@@ -167,10 +167,12 @@ WAVE_API_URL="https://api.wave.com/v1"
 |---|---|
 | `npm run dev` | Lance le serveur en mode développement (nodemon) |
 | `npm start` | Lance le serveur en mode production |
+| `npm test` | Lance tous les tests d'intégration (Jest + Supertest) |
+| `npm run test:watch` | Lance les tests en mode watch (re-run automatique) |
+| `npm run test:coverage` | Lance les tests et génère le rapport de couverture |
 | `npm run swagger` | Génère `swagger_output.json` (doc API) |
 | `npm run swagger:dev` | Génère la doc puis lance le serveur (nodemon) |
 | `npm run db:seed` | Alimente la base avec les données initiales |
-| `npm test` | Lance les tests (si configurés) |
 
 ### Prisma
 
@@ -401,6 +403,8 @@ cinetick/
 │   │   ├── routes/             # Définition des endpoints API
 │   │   ├── validators/         # Validation des données entrantes
 │   │   └── utils/              # Fonctions utilitaires
+│   ├── tests/
+│   │   └── auth.test.js        # Tests d'intégration routes auth
 │   ├── server.js               # Point d'entrée Express
 │   ├── .env                    # Variables d'environnement (non commité)
 │   ├── .env.example            # Template des variables d'environnement
