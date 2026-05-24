@@ -32,7 +32,7 @@ exports.register = async (req, res, next) => {
 
     // 1. Hacher le mot de passe (saltRounds: 10 = bon compromis sécurité/performance)
     //    bcrypt.hash est ASYNCHRONE — toujours utiliser await
-    const motDePasseHaché = await bcrypt.hash(motDePasse, 10);
+    const motDePasseHache = await bcrypt.hash(motDePasse, 10);
 
     // 2. Créer l'utilisateur en base de données
     //    Prisma lève P2002 si l'email est déjà utilisé (géré par errorHandler)
@@ -41,7 +41,7 @@ exports.register = async (req, res, next) => {
         nom,
         prenom,
         email,
-        motDePasse: motDePasseHaché, // jamais le mot de passe en clair !
+        motDePasse: motDePasseHache, // jamais le mot de passe en clair !
         telephone: telephone || null,
         role: "CLIENT", // rôle par défaut
       },

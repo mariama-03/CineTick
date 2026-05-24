@@ -20,8 +20,8 @@ const agentMiddleware = (req, res, next) => {
     return sendForbidden(res, "Accès refusé : non authentifié");
   }
 
-  const rolesAutorisés = ["ADMIN", "AGENT"];
-  if (!rolesAutorisés.includes(req.user.role)) {
+  const rolesAutorises = ["ADMIN", "AGENT"];
+  if (!rolesAutorises.includes(req.user.role)) {
     return sendForbidden(res, "Accès refusé : réservé aux agents et administrateurs");
   }
 
