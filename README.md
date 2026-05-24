@@ -167,6 +167,8 @@ WAVE_API_URL="https://api.wave.com/v1"
 |---|---|
 | `npm run dev` | Lance le serveur en mode développement (nodemon) |
 | `npm start` | Lance le serveur en mode production |
+| `npm run swagger` | Génère `swagger_output.json` (doc API) |
+| `npm run swagger:dev` | Génère la doc puis lance le serveur (nodemon) |
 | `npm run db:seed` | Alimente la base avec les données initiales |
 | `npm test` | Lance les tests (si configurés) |
 
