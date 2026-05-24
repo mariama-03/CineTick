@@ -4,10 +4,10 @@ const express = require("express");
 const cors = require("cors");
 const helmet = require("helmet");
 const morgan = require("morgan");
+const rateLimit = require("express-rate-limit");
 
 // Import des routes
 const authRoutes = require("./src/routes/auth.routes");
-
 
 // Import du gestionnaire d'erreurs (toujours le dernier middleware)
 const errorHandler = require("./src/middlewares/errorHandler");
@@ -16,8 +16,6 @@ const app = express();
 
 
 // =================== RATE LIMIT ===================
-
-const rateLimit = require("express-rate-limit");
 
 // Limiter les routes auth : max 10 tentatives par fenêtre de 15 minutes par IP
 const authLimiter = rateLimit({
@@ -56,7 +54,7 @@ app.use(
 
 // ============================= MIDDLEWARES UTILITAIRES ===============================================
 // express.json() permet de lire le corps (body) des requêtes POST/PUT
-app.use(express.json({ limit: "10mb" }));
+app.use(express.json({ limit: "50kb" }));
 app.use(express.urlencoded({ extended: true }));
 
 // morgan affiche les logs des requêtes dans le terminal (utile pour déboguer)
@@ -95,6 +93,12 @@ app.use(errorHandler);
 
 // ======================================== DÉMARRAGE DU SERVEUR ==============================================
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
-  console.log(`Serveur démarré sur http://localhost:${PORT}`);
-});
+
+// Démarrer seulement quand le fichier est exécuté directement (pas via require dans les tests)
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`Serveur démarré sur http://localhost:${PORT}`);
+  });
+}
+
+module.exports = app;

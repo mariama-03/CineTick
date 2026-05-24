@@ -30,17 +30,12 @@ exports.register = async (req, res, next) => {
   try {
     const { nom, prenom, email, motDePasse, telephone } = req.body;
 
-    // 1. Vérifier si l'email est déjà utilisé
-    const userExistant = await prisma.user.findUnique({ where: { email } });
-    if (userExistant) {
-      return sendError(res, "Cet email est déjà utilisé", 409, "EMAIL_TAKEN");
-    }
-
-    // 2. Hacher le mot de passe (saltRounds: 10 = bon compromis sécurité/performance)
+    // 1. Hacher le mot de passe (saltRounds: 10 = bon compromis sécurité/performance)
     //    bcrypt.hash est ASYNCHRONE — toujours utiliser await
     const motDePasseHaché = await bcrypt.hash(motDePasse, 10);
 
-    // 3. Créer l'utilisateur en base de données
+    // 2. Créer l'utilisateur en base de données
+    //    Prisma lève P2002 si l'email est déjà utilisé (géré par errorHandler)
     const nouvelUser = await prisma.user.create({
       data: {
         nom,
@@ -52,10 +47,10 @@ exports.register = async (req, res, next) => {
       },
     });
 
-    // 4. Générer le JWT
+    // 3. Générer le JWT
     const token = genererToken(nouvelUser);
 
-    // 5. Renvoyer la réponse (SANS le mot de passe)
+    // 4. Renvoyer la réponse (SANS le mot de passe)
     return sendSuccess(
       res,
       { token, user: nettoyerUser(nouvelUser) },
@@ -134,7 +129,7 @@ exports.updateProfil = async (req, res, next) => {
       data: {
         ...(nom && { nom }),
         ...(prenom && { prenom }),
-        ...(telephone !== undefined && { telephone }),
+        ...(telephone != null && telephone !== "" && { telephone }),
       },
       select: { id:true, nom:true, prenom:true, email:true, telephone:true, role:true },
     });

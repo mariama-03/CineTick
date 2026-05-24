@@ -55,4 +55,21 @@ const handleValidationErrors = (req, res, next) => {
   next();
 };
 
-module.exports = { registerValidation, loginValidation, handleValidationErrors };
+// Règles de validation pour la mise à jour du profil
+const updateProfilValidation = [
+  body("nom")
+    .optional()
+    .trim()
+    .isLength({ min: 2, max: 50 }).withMessage("Le nom doit faire entre 2 et 50 caractères"),
+
+  body("prenom")
+    .optional()
+    .trim()
+    .isLength({ min: 2, max: 50 }).withMessage("Le prénom doit faire entre 2 et 50 caractères"),
+
+  body("telephone")
+    .optional({ nullable: true })
+    .matches(/^[+]?[0-9]{8,15}$/).withMessage("Format téléphone invalide"),
+];
+
+module.exports = { registerValidation, loginValidation, updateProfilValidation, handleValidationErrors };

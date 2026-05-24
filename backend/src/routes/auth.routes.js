@@ -2,7 +2,7 @@ const express = require("express");
 const router = express.Router();
 const authController = require("../controllers/auth.controller");
 const authMiddleware = require("../middlewares/auth");
-const { registerValidation, loginValidation, handleValidationErrors } = require("../utils/validators");
+const { registerValidation, loginValidation, updateProfilValidation, handleValidationErrors } = require("../utils/validators");
 
 // POST /api/auth/register — Inscription
 // Flux : validation → handleValidationErrors → contrôleur
@@ -16,6 +16,6 @@ router.post("/login", loginValidation, handleValidationErrors, authController.lo
 router.get("/me", authMiddleware, authController.getMe);
 
 // PUT /api/auth/profil — Modifier son propre profil (route protégée)
-router.put("/profil", authMiddleware, authController.updateProfil);
+router.put("/profil", authMiddleware, updateProfilValidation, handleValidationErrors, authController.updateProfil);
 
 module.exports = router;
