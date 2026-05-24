@@ -14,6 +14,30 @@ const errorHandler = require("./src/middlewares/errorHandler");
 
 const app = express();
 
+
+// =================== RATE LIMIT ===================
+
+const rateLimit = require("express-rate-limit");
+
+// Limiter les routes auth : max 10 tentatives par fenêtre de 15 minutes par IP
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 10,
+  message: {
+    success: false,
+    error: "TOO_MANY_REQUESTS",
+    message: "Trop de tentatives. Réessayez dans 15 minutes.",
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+// Appliquer uniquement sur les routes d'authentification
+app.use("/api/auth/login", authLimiter);
+app.use("/api/auth/register", authLimiter);
+
+
+
 // ====================================MIDDLEWARES DE SÉCURITÉ ====================================================
 // helmet() ajoute automatiquement des headers HTTP de sécurité
 // Ex: X-Content-Type-Options, X-Frame-Options, etc.
