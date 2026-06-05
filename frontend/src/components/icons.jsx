@@ -82,3 +82,16 @@ export const ChevronRight = (props) => (
     <path d="m9 18 6-6-6-6" />
   </Icon>
 );
+
+export const Check = (props) => (
+  <Icon {...props}>
+    <polyline points="20 6 9 17 4 12" />
+  </Icon>
+);
+
+export const X = (props) => (
+  <Icon {...props}>
+    <path d="M18 6 6 18" />
+    <path d="m6 6 12 12" />
+  </Icon>
+);

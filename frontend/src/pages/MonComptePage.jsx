@@ -26,11 +26,10 @@ function MonComptePage() {
     e.preventDefault();
     setErreurs({});
 
-    // Validation téléphone (optionnel, format souple) — alignée sur le backend
     if (form.telephone.trim()) {
       const tel = form.telephone.replace(/\s/g, "");
-      if (!/^[+]?[0-9]{8,15}$/.test(tel)) {
-        setErreurs({ telephone: "Format : +221 77 000 00 00" });
+      if (!/^\+[1-9][0-9]{7,14}$/.test(tel)) {
+        setErreurs({ telephone: "Indicatif obligatoire. Ex : +221 77 123 45 67" });
         return;
       }
     }

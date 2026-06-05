@@ -26,7 +26,7 @@ const registerValidation = [
 
   body("telephone")
     .optional()
-    .matches(/^[+]?[0-9]{8,15}$/).withMessage("Format téléphone invalide"),
+    .matches(/^\+[1-9][0-9]{7,14}$/).withMessage("Format invalide. Exemple : +221770000000"),
 ];
 
 // Règles de validation pour la connexion
@@ -69,7 +69,7 @@ const updateProfilValidation = [
 
   body("telephone")
     .optional({ nullable: true })
-    .matches(/^[+]?[0-9]{8,15}$/).withMessage("Format téléphone invalide"),
+    .matches(/^\+[1-9][0-9]{7,14}$/).withMessage("Format invalide. Exemple : +221770000000"),
 ];
 
 module.exports = { registerValidation, loginValidation, updateProfilValidation, handleValidationErrors };

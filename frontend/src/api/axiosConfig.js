@@ -1,9 +1,6 @@
 import axios from "axios";
 
-// URL de base de l'API backend.
-// Dév : http://localhost:5000 — Prod : URL Railway (via VITE_API_URL).
-// ⚠️ Le backend écoute sur le PORT de son .env (5000 par défaut dans server.js,
-//    mais .env.example indique 3000). Aligne les deux, ou définis VITE_API_URL.
+
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
 const api = axios.create({

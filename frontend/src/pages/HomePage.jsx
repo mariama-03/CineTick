@@ -1,20 +1,28 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import { Search, Calendar, ChevronLeft, ChevronRight } from "../components/icons";
 import { Header } from "../components/Header";
 import { Footer } from "../components/Footer";
 import { MovieCard } from "../components/MovieCard";
 import { Button } from "../components/Button";
+import { useAuth } from "../context/AuthContext";
 import { movies, genres } from "../data/movies";
 
 function HomePage() {
+  const { isAuthenticated } = useAuth();
+  const navigate = useNavigate();
   const [selectedGenre, setSelectedGenre] = useState("Tous");
   const [selectedDate, setSelectedDate] = useState("2026-04-26");
   const [currentPage, setCurrentPage] = useState(1);
   const moviesPerPage = 6;
 
-  // Sprint 1 : la réservation (sièges/paiement) arrive au Sprint 2.
   const handleSelectShowtime = () => {
+    if (!isAuthenticated()) {
+      toast("Connectez-vous pour réserver une séance");
+      navigate("/login");
+      return;
+    }
     toast("🎬 Réservation de séance — disponible au Sprint 2");
   };
 
