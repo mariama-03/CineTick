@@ -1,5 +1,5 @@
 import { useState } from "react";
-import toast from "react-hot-toast";
+import { useNavigate } from "react-router-dom";
 import { Search, Calendar, ChevronLeft, ChevronRight } from "../components/icons";
 import { Header } from "../components/Header";
 import { Footer } from "../components/Footer";
@@ -8,14 +8,16 @@ import { Button } from "../components/Button";
 import { movies, genres } from "../data/movies";
 
 function HomePage() {
+  const navigate = useNavigate();
   const [selectedGenre, setSelectedGenre] = useState("Tous");
   const [selectedDate, setSelectedDate] = useState("2026-04-26");
   const [currentPage, setCurrentPage] = useState(1);
   const moviesPerPage = 6;
 
-  // Sprint 1 : la réservation (sièges/paiement) arrive au Sprint 2.
-  const handleSelectShowtime = () => {
-    toast("🎬 Réservation de séance — disponible au Sprint 2");
+  // Lance le parcours de réservation (sièges → paiement → confirmation)
+  const handleSelectShowtime = (movieId, showtime) => {
+    localStorage.setItem("selectedMovie", JSON.stringify({ movieId, showtime }));
+    navigate("/select-seat");
   };
 
   const filteredMovies =
