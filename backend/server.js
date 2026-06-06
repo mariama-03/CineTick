@@ -9,6 +9,7 @@ const swaggerUi = require("swagger-ui-express");
 
 // Import des routes
 const authRoutes = require("./src/routes/auth.routes");
+const filmRoutes = require("./src/routes/film.routes");
 
 // Import du gestionnaire d'erreurs (toujours le dernier middleware)
 const errorHandler = require("./src/middlewares/errorHandler");
@@ -89,6 +90,9 @@ if (swaggerDocument) {
 // Toutes les routes auth sont préfixées /api/auth
 // Ex: POST /api/auth/register, POST /api/auth/login
 app.use("/api/auth", authRoutes);
+
+// Catalogue : /api/films (consultation publique + CRUD admin)
+app.use("/api/films", filmRoutes);
 
 
 

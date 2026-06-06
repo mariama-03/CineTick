@@ -72,4 +72,48 @@ const updateProfilValidation = [
     .matches(/^\+[1-9][0-9]{7,14}$/).withMessage("Format invalide. Exemple : +221770000000"),
 ];
 
-module.exports = { registerValidation, loginValidation, updateProfilValidation, handleValidationErrors };
+// Règles de validation pour la création d'un film (ADMIN)
+const createFilmValidation = [
+  body("titre")
+    .trim()
+    .notEmpty().withMessage("Le titre est obligatoire")
+    .isLength({ max: 150 }).withMessage("Titre trop long (max 150 caractères)"),
+
+  body("description")
+    .trim()
+    .notEmpty().withMessage("La description est obligatoire"),
+
+  body("duree")
+    .notEmpty().withMessage("La durée est obligatoire")
+    .isInt({ min: 1 }).withMessage("La durée doit être un entier (minutes) supérieur à 0"),
+
+  body("genre")
+    .trim()
+    .notEmpty().withMessage("Le genre est obligatoire"),
+
+  body("affiche")
+    .trim()
+    .notEmpty().withMessage("L'URL de l'affiche est obligatoire"),
+
+  body("langue").optional().trim(),
+
+  body("datesSortie")
+    .notEmpty().withMessage("La date de sortie est obligatoire")
+    .isISO8601().withMessage("Date invalide (format ISO, ex: 2026-04-26)"),
+
+  body("actif").optional().isBoolean().withMessage("actif doit être un booléen"),
+];
+
+// Règles de validation pour la mise à jour d'un film (tous les champs optionnels)
+const updateFilmValidation = [
+  body("titre").optional().trim().notEmpty().isLength({ max: 150 }),
+  body("description").optional().trim().notEmpty(),
+  body("duree").optional().isInt({ min: 1 }).withMessage("La durée doit être un entier (minutes) supérieur à 0"),
+  body("genre").optional().trim().notEmpty(),
+  body("affiche").optional().trim().notEmpty(),
+  body("langue").optional().trim(),
+  body("datesSortie").optional().isISO8601().withMessage("Date invalide (format ISO)"),
+  body("actif").optional().isBoolean(),
+];
+
+module.exports = { registerValidation, loginValidation, updateProfilValidation, createFilmValidation, updateFilmValidation, handleValidationErrors };

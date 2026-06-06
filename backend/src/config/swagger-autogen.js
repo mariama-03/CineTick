@@ -2,7 +2,7 @@ const swaggerAutogen = require("swagger-autogen")();
 
 const path = require("path");
 const outputFile = path.join(__dirname, "../../swagger_output.json");
-const routes = ["../routes/auth.routes.js"];
+const routes = ["../routes/auth.routes.js", "../routes/film.routes.js"];
 
 const doc = {
   info: {
@@ -31,6 +31,16 @@ const doc = {
     LoginBody: {
       $email: "jean@example.com",
       $mot_de_passe: "MotDePasse123!",
+    },
+    FilmBody: {
+      $titre: "The Batman",
+      $description: "Batman enquête dans les bas-fonds de Gotham.",
+      $duree: 176,
+      $genre: "Action",
+      $affiche: "https://exemple.com/affiche.jpg",
+      langue: "VF",
+      $datesSortie: "2026-04-26",
+      actif: true,
     },
     SuccessResponse: {
       success: true,
