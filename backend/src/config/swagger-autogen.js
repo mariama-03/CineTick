@@ -2,7 +2,7 @@ const swaggerAutogen = require("swagger-autogen")();
 
 const path = require("path");
 const outputFile = path.join(__dirname, "../../swagger_output.json");
-const routes = ["../routes/auth.routes.js", "../routes/film.routes.js"];
+const routes = ["../routes/auth.routes.js", "../routes/film.routes.js", "../routes/seance.routes.js", "../routes/reservation.routes.js", "../routes/paiement.routes.js"];
 
 const doc = {
   info: {

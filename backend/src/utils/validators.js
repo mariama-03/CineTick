@@ -116,4 +116,33 @@ const updateFilmValidation = [
   body("actif").optional().isBoolean(),
 ];
 
-module.exports = { registerValidation, loginValidation, updateProfilValidation, createFilmValidation, updateFilmValidation, handleValidationErrors };
+// Règles de validation pour la création d'une séance (ADMIN)
+const createSeanceValidation = [
+  body("filmId").notEmpty().withMessage("Le film est obligatoire").isInt({ min: 1 }).withMessage("filmId invalide"),
+  body("salleId").notEmpty().withMessage("La salle est obligatoire").isInt({ min: 1 }).withMessage("salleId invalide"),
+  body("dateHeure").notEmpty().withMessage("La date/heure est obligatoire").isISO8601().withMessage("Date/heure invalide (format ISO)"),
+  body("prix").notEmpty().withMessage("Le prix est obligatoire").isFloat({ min: 0 }).withMessage("Prix invalide"),
+];
+
+// Règles de validation pour la mise à jour d'une séance (champs optionnels)
+const updateSeanceValidation = [
+  body("filmId").optional().isInt({ min: 1 }),
+  body("salleId").optional().isInt({ min: 1 }),
+  body("dateHeure").optional().isISO8601(),
+  body("prix").optional().isFloat({ min: 0 }),
+];
+
+// Règles de validation pour la création d'une réservation
+const createReservationValidation = [
+  body("seanceId").notEmpty().withMessage("La séance est obligatoire").isInt({ min: 1 }).withMessage("seanceId invalide"),
+  body("siegeIds").isArray({ min: 1 }).withMessage("Sélectionnez au moins un siège"),
+  body("siegeIds.*").isInt({ min: 1 }).withMessage("Identifiant de siège invalide"),
+];
+
+// Règles de validation pour un paiement
+const createPaiementValidation = [
+  body("reservationId").notEmpty().withMessage("reservationId est obligatoire").isInt({ min: 1 }).withMessage("reservationId invalide"),
+  body("methode").optional().isIn(["WAVE", "ORANGE_MONEY", "CARTE"]).withMessage("Méthode de paiement invalide"),
+];
+
+module.exports = { registerValidation, loginValidation, updateProfilValidation, createFilmValidation, updateFilmValidation, createSeanceValidation, updateSeanceValidation, createReservationValidation, createPaiementValidation, handleValidationErrors };
