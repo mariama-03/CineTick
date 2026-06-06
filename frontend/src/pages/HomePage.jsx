@@ -21,7 +21,7 @@ function formatHeure(iso) {
   return `${String(d.getHours()).padStart(2, "0")}h${String(d.getMinutes()).padStart(2, "0")}`;
 }
 
-// Film renvoyé par le backend -> objet attendu par MovieCard et le parcours de réservation
+// Film backend -> objet attendu par MovieCard (on garde l'id de chaque séance)
 function normaliser(f) {
   return {
     id: String(f.id),
@@ -30,7 +30,7 @@ function normaliser(f) {
     duration: formatDuree(f.duree),
     poster: f.affiche,
     synopsis: f.description,
-    showtimes: (f.seances || []).map((s) => formatHeure(s.dateHeure)),
+    seances: (f.seances || []).map((s) => ({ id: s.id, label: formatHeure(s.dateHeure) })),
   };
 }
 
@@ -44,7 +44,6 @@ function HomePage() {
   const [currentPage, setCurrentPage] = useState(1);
   const moviesPerPage = 6;
 
-  // Charger les films depuis l'API au montage
   useEffect(() => {
     getFilms()
       .then((res) => setFilms(res.data.data.films.map(normaliser)))
@@ -52,13 +51,11 @@ function HomePage() {
       .finally(() => setLoading(false));
   }, []);
 
-  // Genres déduits des films chargés
   const genres = ["Tous", ...Array.from(new Set(films.map((f) => f.genre)))];
 
-  const handleSelectShowtime = (movieId, showtime) => {
-    const movie = films.find((m) => m.id === movieId);
-    // On stocke l'objet film complet (données réelles) pour le parcours de réservation
-    localStorage.setItem("selectedMovie", JSON.stringify({ movie, showtime }));
+  // On stocke l'id de la séance choisie, puis on va au choix des sièges
+  const handleSelectShowtime = (seanceId) => {
+    localStorage.setItem("selectedSeance", JSON.stringify({ seanceId }));
     navigate("/select-seat");
   };
 
