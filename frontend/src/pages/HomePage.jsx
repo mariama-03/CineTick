@@ -1,28 +1,69 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Search, Calendar, ChevronLeft, ChevronRight } from "../components/icons";
 import { Header } from "../components/Header";
 import { Footer } from "../components/Footer";
 import { MovieCard } from "../components/MovieCard";
 import { Button } from "../components/Button";
-import { movies, genres } from "../data/movies";
+import Loader from "../components/common/Loader";
+import { getFilms } from "../api/films.api";
+
+// minutes -> "2h 41min"
+function formatDuree(min) {
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  return m ? `${h}h ${String(m).padStart(2, "0")}min` : `${h}h`;
+}
+
+// date ISO -> "20h00"
+function formatHeure(iso) {
+  const d = new Date(iso);
+  return `${String(d.getHours()).padStart(2, "0")}h${String(d.getMinutes()).padStart(2, "0")}`;
+}
+
+// Film renvoyé par le backend -> objet attendu par MovieCard et le parcours de réservation
+function normaliser(f) {
+  return {
+    id: String(f.id),
+    title: f.titre,
+    genre: f.genre,
+    duration: formatDuree(f.duree),
+    poster: f.affiche,
+    synopsis: f.description,
+    showtimes: (f.seances || []).map((s) => formatHeure(s.dateHeure)),
+  };
+}
 
 function HomePage() {
   const navigate = useNavigate();
+  const [films, setFilms] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [selectedGenre, setSelectedGenre] = useState("Tous");
   const [selectedDate, setSelectedDate] = useState("2026-04-26");
   const [currentPage, setCurrentPage] = useState(1);
   const moviesPerPage = 6;
 
-  // Lance le parcours de réservation (sièges → paiement → confirmation)
+  // Charger les films depuis l'API au montage
+  useEffect(() => {
+    getFilms()
+      .then((res) => setFilms(res.data.data.films.map(normaliser)))
+      .catch(() => setError("Impossible de charger les films. Le backend est-il bien lancé ?"))
+      .finally(() => setLoading(false));
+  }, []);
+
+  // Genres déduits des films chargés
+  const genres = ["Tous", ...Array.from(new Set(films.map((f) => f.genre)))];
+
   const handleSelectShowtime = (movieId, showtime) => {
-    localStorage.setItem("selectedMovie", JSON.stringify({ movieId, showtime }));
+    const movie = films.find((m) => m.id === movieId);
+    // On stocke l'objet film complet (données réelles) pour le parcours de réservation
+    localStorage.setItem("selectedMovie", JSON.stringify({ movie, showtime }));
     navigate("/select-seat");
   };
 
   const filteredMovies =
-    selectedGenre === "Tous" ? movies : movies.filter((m) => m.genre === selectedGenre);
-
+    selectedGenre === "Tous" ? films : films.filter((m) => m.genre === selectedGenre);
   const totalPages = Math.ceil(filteredMovies.length / moviesPerPage);
   const startIndex = (currentPage - 1) * moviesPerPage;
   const displayedMovies = filteredMovies.slice(startIndex, startIndex + moviesPerPage);
@@ -74,9 +115,9 @@ function HomePage() {
               }}
               className="px-4 py-2 bg-[#1F2937] text-[#F5F5F5] rounded-lg border border-[#374151] focus:outline-none focus:ring-2 focus:ring-[#F5A623]"
             >
-              {genres.map((genre) => (
-                <option key={genre} value={genre}>
-                  {genre}
+              {genres.map((g) => (
+                <option key={g} value={g}>
+                  {g}
                 </option>
               ))}
             </select>
@@ -90,11 +131,13 @@ function HomePage() {
       </div>
 
       <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
-        <p className="text-center text-[#9CA3AF] text-xs mb-6">
-          Catalogue de démonstration — les films seront chargés depuis l'API au Sprint 2.
-        </p>
-
-        {displayedMovies.length > 0 ? (
+        {loading ? (
+          <Loader message="Chargement des films..." />
+        ) : error ? (
+          <div className="text-center py-16">
+            <p className="text-[#E50914]">{error}</p>
+          </div>
+        ) : displayedMovies.length > 0 ? (
           <>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
               {displayedMovies.map((movie) => (
@@ -130,13 +173,9 @@ function HomePage() {
           </>
         ) : (
           <div className="text-center py-16">
-            <div className="mb-4">
-              <Search className="w-16 h-16 text-[#9CA3AF] mx-auto" />
-            </div>
-            <h3 className="text-xl font-semibold text-[#F5F5F5] mb-2">
-              Aucune séance disponible pour cette date
-            </h3>
-            <p className="text-[#9CA3AF]">Essayez une autre date ou un autre genre</p>
+            <Search className="w-16 h-16 text-[#9CA3AF] mx-auto mb-4" />
+            <h3 className="text-xl font-semibold text-[#F5F5F5] mb-2">Aucun film disponible</h3>
+            <p className="text-[#9CA3AF]">Reviens plus tard ou change de genre.</p>
           </div>
         )}
       </main>

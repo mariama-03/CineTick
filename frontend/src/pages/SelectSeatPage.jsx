@@ -5,7 +5,7 @@ import { ArrowLeft } from "../components/icons";
 import { Header } from "../components/Header";
 import { Footer } from "../components/Footer";
 import { Button } from "../components/Button";
-import { movies } from "../data/movies";
+// Le film sélectionné est lu depuis localStorage (données réelles via l'API)
 
 const ROWS = ["A", "B", "C", "D", "E", "F", "G", "H"];
 const UNIT_PRICE = 3500; // FCFA
@@ -37,7 +37,7 @@ function Legend({ color, label }) {
 function SelectSeatPage() {
   const navigate = useNavigate();
   const selectedMovieData = JSON.parse(localStorage.getItem("selectedMovie") || "{}");
-  const movie = movies.find((m) => m.id === selectedMovieData.movieId);
+  const movie = selectedMovieData.movie;
   const [seats, setSeats] = useState(genSeats);
 
   const handleSeatClick = (seatId) => {

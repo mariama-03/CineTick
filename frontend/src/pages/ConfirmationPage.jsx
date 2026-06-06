@@ -5,7 +5,7 @@ import { Header } from "../components/Header";
 import { Footer } from "../components/Footer";
 import { Button } from "../components/Button";
 import { useAuth } from "../context/AuthContext";
-import { movies } from "../data/movies";
+// Le film sélectionné est lu depuis localStorage (données réelles via l'API)
 
 function ConfirmationPage() {
   const navigate = useNavigate();
@@ -13,7 +13,7 @@ function ConfirmationPage() {
   const selectedMovieData = JSON.parse(localStorage.getItem("selectedMovie") || "{}");
   const selectedSeats = JSON.parse(localStorage.getItem("selectedSeats") || "[]");
   const bookingRef = localStorage.getItem("bookingRef") || "";
-  const movie = movies.find((m) => m.id === selectedMovieData.movieId);
+  const movie = selectedMovieData.movie;
 
   const clientName = user ? `${user.prenom} ${user.nom}` : "Client";
 

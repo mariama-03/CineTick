@@ -5,7 +5,7 @@ import { Header } from "../components/Header";
 import { Footer } from "../components/Footer";
 import { Button } from "../components/Button";
 import { Input } from "../components/Input";
-import { movies } from "../data/movies";
+// Le film sélectionné est lu depuis localStorage (données réelles via l'API)
 
 const UNIT_PRICE = 3500; // FCFA
 
@@ -13,7 +13,7 @@ function PaymentPage() {
   const navigate = useNavigate();
   const selectedMovieData = JSON.parse(localStorage.getItem("selectedMovie") || "{}");
   const selectedSeats = JSON.parse(localStorage.getItem("selectedSeats") || "[]");
-  const movie = movies.find((m) => m.id === selectedMovieData.movieId);
+  const movie = selectedMovieData.movie;
 
   const [paymentMethod, setPaymentMethod] = useState(null); // 'mobile-money' | 'card'
   const [mobileProvider, setMobileProvider] = useState(null); // 'wave' | 'orange-money'
