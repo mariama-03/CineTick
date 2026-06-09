@@ -10,6 +10,7 @@ const swaggerUi = require("swagger-ui-express");
 // Import des routes
 const authRoutes = require("./src/routes/auth.routes");
 const filmRoutes = require("./src/routes/film.routes");
+const salleRoutes = require("./src/routes/salle.routes");
 const seanceRoutes = require("./src/routes/seance.routes");
 const reservationRoutes = require("./src/routes/reservation.routes");
 const paiementRoutes = require("./src/routes/paiement.routes");
@@ -96,6 +97,9 @@ app.use("/api/auth", authRoutes);
 
 // Catalogue : /api/films (consultation publique + CRUD admin)
 app.use("/api/films", filmRoutes);
+
+// Salles : /api/salles (CRUD admin uniquement)
+app.use("/api/salles", salleRoutes);
 
 // Séances : /api/seances (consultation publique + CRUD admin)
 app.use("/api/seances", seanceRoutes);

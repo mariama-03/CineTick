@@ -14,23 +14,43 @@ const parseId = (value) => {
 exports.getFilms = async (req, res, next) => {
   try {
     const { genre, q } = req.query;
+    const page = Math.max(1, parseInt(req.query.page) || 1);
+    const limit = Math.min(50, Math.max(1, parseInt(req.query.limit) || 12));
+    const skip = (page - 1) * limit;
 
     const where = { actif: true };
     if (genre && genre !== "Tous") where.genre = genre;
-    if (q) where.titre = { contains: q }; // recherche partielle sur le titre
+    if (q) where.titre = { contains: q };
 
-    const films = await prisma.film.findMany({
-      where,
-      orderBy: { datesSortie: "desc" },
-      include: {
-        seances: {
-          orderBy: { dateHeure: "asc" },
-          include: { salle: true },
+    const now = new Date();
+
+    const [films, total] = await prisma.$transaction([
+      prisma.film.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: { datesSortie: "desc" },
+        include: {
+          seances: {
+            where: { dateHeure: { gt: now } },
+            orderBy: { dateHeure: "asc" },
+            include: { salle: { select: { nom: true, capacite: true } } },
+          },
+          _count: {
+            select: { seances: { where: { dateHeure: { gt: now } } } },
+          },
         },
-      },
-    });
+      }),
+      prisma.film.count({ where }),
+    ]);
 
-    return sendSuccess(res, { films }, "Liste des films récupérée");
+    const totalPages = Math.ceil(total / limit);
+
+    return sendSuccess(
+      res,
+      { films, pagination: { total, page, limit, totalPages } },
+      "Liste des films récupérée"
+    );
   } catch (err) {
     next(err);
   }
@@ -48,8 +68,9 @@ exports.getFilmById = async (req, res, next) => {
       where: { id },
       include: {
         seances: {
+          where: { dateHeure: { gt: new Date() } },
           orderBy: { dateHeure: "asc" },
-          include: { salle: true },
+          include: { salle: { select: { nom: true, capacite: true } } },
         },
       },
     });
@@ -67,7 +88,7 @@ exports.getFilmById = async (req, res, next) => {
 // ══════════════════════════════════════════════════════════════
 exports.createFilm = async (req, res, next) => {
   try {
-    const { titre, description, duree, genre, affiche, langue, datesSortie, actif } = req.body;
+    const { titre, description, duree, genre, affiche, langue, datesSortie } = req.body;
 
     const film = await prisma.film.create({
       data: {
@@ -78,7 +99,7 @@ exports.createFilm = async (req, res, next) => {
         affiche,
         langue: langue || "VF",
         datesSortie: new Date(datesSortie),
-        actif: actif !== undefined ? actif : true,
+        actif: true, // toujours actif à la création
       },
     });
 
@@ -114,6 +135,29 @@ exports.updateFilm = async (req, res, next) => {
     return sendSuccess(res, { film }, "Film mis à jour");
   } catch (err) {
     next(err); // P2025 (film non trouvé) géré par errorHandler
+  }
+};
+
+// ══════════════════════════════════════════════════════════════
+// PATCH /api/films/:id/toggle — Activer / désactiver (soft delete, ADMIN)
+// ══════════════════════════════════════════════════════════════
+exports.toggleFilm = async (req, res, next) => {
+  try {
+    const id = parseId(req.params.id);
+    if (!id) return sendError(res, "Identifiant de film invalide", 400, "BAD_REQUEST");
+
+    const existing = await prisma.film.findUnique({ where: { id } });
+    if (!existing) return sendNotFound(res, "Film non trouvé");
+
+    const film = await prisma.film.update({
+      where: { id },
+      data: { actif: !existing.actif },
+    });
+
+    const etat = film.actif ? "activé" : "désactivé";
+    return sendSuccess(res, { film }, `Film ${etat} avec succès`);
+  } catch (err) {
+    next(err);
   }
 };
 

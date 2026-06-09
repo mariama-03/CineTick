@@ -47,6 +47,17 @@ router.put("/:id", authMiddleware, adminMiddleware, updateFilmValidation, handle
   next();
 }, filmController.updateFilm);
 
+// PATCH /api/films/:id/toggle — Activer / désactiver un film (soft delete, ADMIN)
+router.patch("/:id/toggle", authMiddleware, adminMiddleware, (req, res, next) => {
+  /* #swagger.tags = ['Films']
+     #swagger.summary = 'Activer ou désactiver un film (soft delete, réservé ADMIN)'
+     #swagger.security = [{ "bearerAuth": [] }]
+     #swagger.responses[200] = { schema: { $ref: '#/definitions/SuccessResponse' } }
+     #swagger.responses[404] = { schema: { $ref: '#/definitions/ErrorResponse' } }
+  */
+  next();
+}, filmController.toggleFilm);
+
 // DELETE /api/films/:id — Supprimer un film (ADMIN)
 router.delete("/:id", authMiddleware, adminMiddleware, (req, res, next) => {
   /* #swagger.tags = ['Films']

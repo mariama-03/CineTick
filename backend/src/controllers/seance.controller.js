@@ -97,11 +97,39 @@ exports.createSeance = async (req, res, next) => {
     const salle = await prisma.salle.findUnique({ where: { id: Number(salleId) } });
     if (!salle) return sendError(res, "Salle introuvable", 404, "NOT_FOUND");
 
+    // Vérification de conflit : une salle ne peut pas avoir deux séances qui se chevauchent
+    const debutNouvelle = new Date(dateHeure);
+    const finNouvelle = new Date(debutNouvelle.getTime() + film.duree * 60 * 1000);
+
+    // Récupérer les séances existantes dans la même salle qui commencent avant la fin de la nouvelle
+    const seancesExistantes = await prisma.seance.findMany({
+      where: {
+        salleId: Number(salleId),
+        dateHeure: { lt: finNouvelle },
+      },
+      include: { film: { select: { duree: true } } },
+    });
+
+    // Vérifier en JS si l'une d'elles se termine après le début de la nouvelle
+    const conflit = seancesExistantes.find((s) => {
+      const finExistante = new Date(s.dateHeure.getTime() + s.film.duree * 60 * 1000);
+      return finExistante > debutNouvelle;
+    });
+
+    if (conflit) {
+      return sendError(
+        res,
+        `Conflit de salle : une séance occupe déjà ce créneau (début : ${conflit.dateHeure.toISOString()})`,
+        409,
+        "CONFLICT"
+      );
+    }
+
     const seance = await prisma.seance.create({
       data: {
         filmId: Number(filmId),
         salleId: Number(salleId),
-        dateHeure: new Date(dateHeure),
+        dateHeure: debutNouvelle,
         prix,
       },
       include: { film: true, salle: true },
@@ -146,12 +174,22 @@ exports.deleteSeance = async (req, res, next) => {
     const id = parseId(req.params.id);
     if (!id) return sendError(res, "Identifiant de séance invalide", 400, "BAD_REQUEST");
 
-    const resaCount = await prisma.reservation.count({ where: { seanceId: id } });
-    if (resaCount > 0) {
-      return sendError(res, "Cette séance a des réservations et ne peut pas être supprimée.", 409, "CONFLICT");
-    }
+    const seance = await prisma.seance.findUnique({ where: { id } });
+    if (!seance) return sendNotFound(res, "Séance non trouvée");
+
+    // Annuler toutes les réservations liées avant de supprimer la séance
+    const { count: reservationsAnnulees } = await prisma.reservation.updateMany({
+      where: { seanceId: id, statut: { not: "ANNULEE" } },
+      data: { statut: "ANNULEE" },
+    });
+
     await prisma.seance.delete({ where: { id } });
-    return sendSuccess(res, null, "Séance supprimée");
+
+    return sendSuccess(
+      res,
+      { reservationsAnnulees },
+      `Séance supprimée. ${reservationsAnnulees} réservation(s) annulée(s).`
+    );
   } catch (err) {
     next(err);
   }
