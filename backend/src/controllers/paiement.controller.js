@@ -24,6 +24,9 @@ exports.payerReservation = async (req, res, next) => {
     if (reservation.statut === "ANNULEE") {
       return sendError(res, "Cette réservation est annulée.", 409, "CONFLICT");
     }
+    if (reservation.statut === "EXPIREE") {
+      return sendError(res, "Cette réservation a expiré. Veuillez effectuer une nouvelle réservation.", 409, "CONFLICT");
+    }
     if (reservation.statut === "CONFIRMEE" || reservation.paiement?.statut === "SUCCES") {
       return sendError(res, "Cette réservation est déjà payée.", 409, "CONFLICT");
     }

@@ -64,8 +64,8 @@ exports.getFilmById = async (req, res, next) => {
     const id = parseId(req.params.id);
     if (!id) return sendError(res, "Identifiant de film invalide", 400, "BAD_REQUEST");
 
-    const film = await prisma.film.findUnique({
-      where: { id },
+    const film = await prisma.film.findFirst({
+      where: { id, actif: true },
       include: {
         seances: {
           where: { dateHeure: { gt: new Date() } },
@@ -117,9 +117,9 @@ exports.updateFilm = async (req, res, next) => {
     const id = parseId(req.params.id);
     if (!id) return sendError(res, "Identifiant de film invalide", 400, "BAD_REQUEST");
 
-    const { titre, description, duree, genre, affiche, langue, datesSortie, actif } = req.body;
+    const { titre, description, duree, genre, affiche, langue, datesSortie } = req.body;
 
-    // On ne met à jour que les champs réellement fournis
+    // On ne met à jour que les champs réellement fournis (actif géré exclusivement par PATCH /toggle)
     const data = {};
     if (titre !== undefined) data.titre = titre;
     if (description !== undefined) data.description = description;
@@ -128,7 +128,6 @@ exports.updateFilm = async (req, res, next) => {
     if (affiche !== undefined) data.affiche = affiche;
     if (langue !== undefined) data.langue = langue;
     if (datesSortie !== undefined) data.datesSortie = new Date(datesSortie);
-    if (actif !== undefined) data.actif = actif;
 
     const film = await prisma.film.update({ where: { id }, data });
 

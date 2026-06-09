@@ -120,7 +120,6 @@ const updateFilmValidation = [
   body("affiche").optional().trim().isURL().withMessage("L'affiche doit être une URL valide"),
   body("langue").optional().trim(),
   body("datesSortie").optional().isISO8601().withMessage("Date invalide (format ISO)"),
-  body("actif").optional().isBoolean(),
 ];
 
 // Règles de validation pour la création d'une salle (ADMIN)

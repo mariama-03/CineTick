@@ -1,14 +1,13 @@
 const crypto = require("crypto");
+const { Prisma } = require("@prisma/client");
 const prisma = require("../config/db");
 const { sendSuccess, sendError, sendNotFound, sendForbidden } = require("../utils/response");
+const { STATUTS_OCCUPANTS } = require("../utils/constants");
 
 const parseId = (v) => {
   const id = Number(v);
   return Number.isInteger(id) && id > 0 ? id : null;
 };
-
-// Statuts qui "occupent" un siège
-const STATUTS_OCCUPANTS = ["EN_ATTENTE", "CONFIRMEE"];
 
 // ══════════════════════════════════════════════════════════════
 // POST /api/reservations — Créer une réservation (utilisateur connecté)
@@ -20,17 +19,18 @@ exports.createReservation = async (req, res, next) => {
     const sid = Number(req.body.seanceId);
     const demandes = [...new Set((req.body.siegeIds || []).map(Number))];
 
-    // 1. La séance existe ? (hors transaction — lecture légère non critique)
+    // 1. La séance existe ? (projection légère — pas besoin de charger les sièges)
     const seance = await prisma.seance.findUnique({
       where: { id: sid },
-      include: { salle: { include: { sieges: true } } },
+      select: { id: true, prix: true, salleId: true },
     });
     if (!seance) return sendNotFound(res, "Séance non trouvée");
 
-    // 2. Les sièges appartiennent-ils à la salle de la séance ?
-    const siegesSalle = new Set(seance.salle.sieges.map((s) => s.id));
-    const horsSalle = demandes.filter((id) => !siegesSalle.has(id));
-    if (horsSalle.length) {
+    // 2. Les sièges appartiennent-ils à la salle de la séance ? (COUNT côté DB, évite 780 rows)
+    const appartenant = await prisma.siege.count({
+      where: { id: { in: demandes }, salleId: seance.salleId },
+    });
+    if (appartenant !== demandes.length) {
       return sendError(res, "Certains sièges n'appartiennent pas à cette salle.", 400, "BAD_REQUEST");
     }
 
@@ -39,9 +39,7 @@ exports.createReservation = async (req, res, next) => {
     // empêchant deux requêtes concurrentes de passer la vérification simultanément.
     const reservation = await prisma.$transaction(async (tx) => {
       // Verrouiller les sièges demandés pour éviter le TOCTOU (double-réservation)
-      await tx.$queryRawUnsafe(
-        `SELECT id FROM Siege WHERE id IN (${demandes.join(",")}) FOR UPDATE`
-      );
+      await tx.$queryRaw`SELECT id FROM \`Siege\` WHERE id IN (${Prisma.join(demandes)}) FOR UPDATE`;
 
       // Vérifier la disponibilité à l'intérieur du verrou
       const dejaPris = await tx.billet.findMany({
@@ -156,6 +154,12 @@ exports.annulerReservation = async (req, res, next) => {
     }
     if (reservation.statut === "ANNULEE") {
       return sendError(res, "Cette réservation est déjà annulée.", 409, "CONFLICT");
+    }
+    if (reservation.statut === "EXPIREE") {
+      return sendError(res, "Cette réservation a expiré et ne peut plus être annulée.", 409, "CONFLICT");
+    }
+    if (reservation.statut === "CONFIRMEE") {
+      return sendError(res, "Cette réservation est déjà confirmée (payée). Contactez le support pour un remboursement.", 409, "CONFLICT");
     }
 
     const maj = await prisma.reservation.update({

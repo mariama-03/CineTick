@@ -1,13 +1,29 @@
 const prisma = require("../config/db");
 const { sendSuccess, sendError, sendNotFound } = require("../utils/response");
+const { STATUTS_OCCUPANTS } = require("../utils/constants");
 
 const parseId = (v) => {
   const id = Number(v);
   return Number.isInteger(id) && id > 0 ? id : null;
 };
 
-// Statuts de réservation qui "occupent" un siège
-const STATUTS_OCCUPANTS = ["EN_ATTENTE", "CONFIRMEE"];
+// Vérifie si une salle a une séance conflictuelle sur le créneau donné.
+// excludeId : ID de la séance à exclure (pour updateSeance — ne pas se comparer à soi-même)
+async function detecterConflit(salleId, debutNouvelle, dureeFilmMin, excludeId = null) {
+  const finNouvelle = new Date(debutNouvelle.getTime() + dureeFilmMin * 60 * 1000);
+  const seancesExistantes = await prisma.seance.findMany({
+    where: {
+      salleId,
+      dateHeure: { lt: finNouvelle },
+      ...(excludeId ? { id: { not: excludeId } } : {}),
+    },
+    include: { film: { select: { duree: true } } },
+  });
+  return seancesExistantes.find((s) => {
+    const finExistante = new Date(s.dateHeure.getTime() + s.film.duree * 60 * 1000);
+    return finExistante > debutNouvelle;
+  }) || null;
+}
 
 // ══════════════════════════════════════════════════════════════
 // GET /api/seances — Liste publique (filtre optionnel ?filmId=)
@@ -126,23 +142,7 @@ exports.createSeance = async (req, res, next) => {
 
     // Vérification de conflit : une salle ne peut pas avoir deux séances qui se chevauchent
     const debutNouvelle = new Date(dateHeure);
-    const finNouvelle = new Date(debutNouvelle.getTime() + film.duree * 60 * 1000);
-
-    // Récupérer les séances existantes dans la même salle qui commencent avant la fin de la nouvelle
-    const seancesExistantes = await prisma.seance.findMany({
-      where: {
-        salleId: Number(salleId),
-        dateHeure: { lt: finNouvelle },
-      },
-      include: { film: { select: { duree: true } } },
-    });
-
-    // Vérifier en JS si l'une d'elles se termine après le début de la nouvelle
-    const conflit = seancesExistantes.find((s) => {
-      const finExistante = new Date(s.dateHeure.getTime() + s.film.duree * 60 * 1000);
-      return finExistante > debutNouvelle;
-    });
-
+    const conflit = await detecterConflit(Number(salleId), debutNouvelle, film.duree);
     if (conflit) {
       return sendError(
         res,
@@ -175,12 +175,40 @@ exports.updateSeance = async (req, res, next) => {
     const id = parseId(req.params.id);
     if (!id) return sendError(res, "Identifiant de séance invalide", 400, "BAD_REQUEST");
 
+    // R7 : vérifier l'existence avant update pour retourner 404 propre (pas P2025 → 500)
+    const existante = await prisma.seance.findUnique({
+      where: { id },
+      include: { film: { select: { duree: true } } },
+    });
+    if (!existante) return sendNotFound(res, "Séance non trouvée");
+
     const { filmId, salleId, dateHeure, prix } = req.body;
     const data = {};
     if (filmId !== undefined) data.filmId = Number(filmId);
     if (salleId !== undefined) data.salleId = Number(salleId);
     if (dateHeure !== undefined) data.dateHeure = new Date(dateHeure);
     if (prix !== undefined) data.prix = prix;
+
+    // R2 : vérifier les conflits si la salle ou la date/heure changent
+    const nouvelleSalleId = data.salleId ?? existante.salleId;
+    const nouveauDebut = data.dateHeure ?? existante.dateHeure;
+    // La durée dépend du film (existant ou nouveau si filmId change)
+    let dureeMin = existante.film.duree;
+    if (data.filmId) {
+      const nouveauFilm = await prisma.film.findUnique({ where: { id: data.filmId }, select: { duree: true } });
+      if (!nouveauFilm) return sendError(res, "Film introuvable", 404, "NOT_FOUND");
+      dureeMin = nouveauFilm.duree;
+    }
+
+    const conflit = await detecterConflit(nouvelleSalleId, nouveauDebut, dureeMin, id);
+    if (conflit) {
+      return sendError(
+        res,
+        `Conflit de salle : une séance occupe déjà ce créneau (début : ${conflit.dateHeure.toISOString()})`,
+        409,
+        "CONFLICT"
+      );
+    }
 
     const seance = await prisma.seance.update({
       where: { id },
@@ -204,13 +232,33 @@ exports.deleteSeance = async (req, res, next) => {
     const seance = await prisma.seance.findUnique({ where: { id } });
     if (!seance) return sendNotFound(res, "Séance non trouvée");
 
-    // Annuler toutes les réservations liées avant de supprimer la séance
-    const { count: reservationsAnnulees } = await prisma.reservation.updateMany({
-      where: { seanceId: id, statut: { not: "ANNULEE" } },
-      data: { statut: "ANNULEE" },
-    });
+    // R1 : tout dans une transaction pour éviter l'état corrompu si la suppression échoue.
+    // Ordre requis par les contraintes FK (ON DELETE RESTRICT) :
+    //   1. annuler les réservations (updateMany)
+    //   2. supprimer les billets (enfants de Reservation)
+    //   3. supprimer les reservations (enfants de Seance)
+    //   4. supprimer la séance
+    const reservationsAnnulees = await prisma.$transaction(async (tx) => {
+      const reservations = await tx.reservation.findMany({
+        where: { seanceId: id },
+        select: { id: true },
+      });
+      const resaIds = reservations.map((r) => r.id);
 
-    await prisma.seance.delete({ where: { id } });
+      const { count } = await tx.reservation.updateMany({
+        where: { seanceId: id, statut: { not: "ANNULEE" } },
+        data: { statut: "ANNULEE" },
+      });
+
+      if (resaIds.length) {
+        await tx.billet.deleteMany({ where: { reservationId: { in: resaIds } } });
+        await tx.reservation.deleteMany({ where: { id: { in: resaIds } } });
+      }
+
+      await tx.seance.delete({ where: { id } });
+
+      return count;
+    });
 
     return sendSuccess(
       res,
