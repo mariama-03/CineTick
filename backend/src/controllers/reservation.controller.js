@@ -18,7 +18,7 @@ exports.createReservation = async (req, res, next) => {
   try {
     const userId = req.user.id;
     const sid = Number(req.body.seanceId);
-    const demandes = (req.body.siegeIds || []).map(Number);
+    const demandes = [...new Set((req.body.siegeIds || []).map(Number))];
 
     // 1. La séance existe ? (hors transaction — lecture légère non critique)
     const seance = await prisma.seance.findUnique({
