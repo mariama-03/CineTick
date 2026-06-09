@@ -18,6 +18,9 @@ const paiementRoutes = require("./src/routes/paiement.routes");
 // Import du gestionnaire d'erreurs (toujours le dernier middleware)
 const errorHandler = require("./src/middlewares/errorHandler");
 
+// Job d'expiration des réservations EN_ATTENTE non payées
+const { demarrerJobExpiration } = require("./src/jobs/expiration.job");
+
 // swagger_output.json est généré par `npm run swagger` — absent au premier lancement
 let swaggerDocument;
 try {
@@ -133,6 +136,7 @@ const PORT = process.env.PORT || 5000;
 if (require.main === module) {
   app.listen(PORT, () => {
     console.log(`Serveur démarré sur http://localhost:${PORT}`);
+    demarrerJobExpiration();
   });
 }
 

@@ -176,7 +176,7 @@ const updateSeanceValidation = [
 // Règles de validation pour la création d'une réservation
 const createReservationValidation = [
   body("seanceId").notEmpty().withMessage("La séance est obligatoire").isInt({ min: 1 }).withMessage("seanceId invalide"),
-  body("siegeIds").isArray({ min: 1 }).withMessage("Sélectionnez au moins un siège"),
+  body("siegeIds").isArray({ min: 1, max: 10 }).withMessage("Sélectionnez entre 1 et 10 sièges par réservation"),
   body("siegeIds.*").isInt({ min: 1 }).withMessage("Identifiant de siège invalide"),
 ];
 
