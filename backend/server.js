@@ -9,9 +9,17 @@ const swaggerUi = require("swagger-ui-express");
 
 // Import des routes
 const authRoutes = require("./src/routes/auth.routes");
+const filmRoutes = require("./src/routes/film.routes");
+const salleRoutes = require("./src/routes/salle.routes");
+const seanceRoutes = require("./src/routes/seance.routes");
+const reservationRoutes = require("./src/routes/reservation.routes");
+const paiementRoutes = require("./src/routes/paiement.routes");
 
 // Import du gestionnaire d'erreurs (toujours le dernier middleware)
 const errorHandler = require("./src/middlewares/errorHandler");
+
+// Job d'expiration des réservations EN_ATTENTE non payées
+const { demarrerJobExpiration } = require("./src/jobs/expiration.job");
 
 // swagger_output.json est généré par `npm run swagger` — absent au premier lancement
 let swaggerDocument;
@@ -90,6 +98,21 @@ if (swaggerDocument) {
 // Ex: POST /api/auth/register, POST /api/auth/login
 app.use("/api/auth", authRoutes);
 
+// Catalogue : /api/films (consultation publique + CRUD admin)
+app.use("/api/films", filmRoutes);
+
+// Salles : /api/salles (CRUD admin uniquement)
+app.use("/api/salles", salleRoutes);
+
+// Séances : /api/seances (consultation publique + CRUD admin)
+app.use("/api/seances", seanceRoutes);
+
+// Réservations : /api/reservations (utilisateur connecté)
+app.use("/api/reservations", reservationRoutes);
+
+// Paiements : /api/paiements (utilisateur connecté)
+app.use("/api/paiements", paiementRoutes);
+
 
 
 // ========================= ROUTE 404 ================================
@@ -113,6 +136,7 @@ const PORT = process.env.PORT || 5000;
 if (require.main === module) {
   app.listen(PORT, () => {
     console.log(`Serveur démarré sur http://localhost:${PORT}`);
+    demarrerJobExpiration();
   });
 }
 
