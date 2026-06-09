@@ -31,7 +31,8 @@ exports.getSeances = async (req, res, next) => {
 };
 
 // ══════════════════════════════════════════════════════════════
-// GET /api/seances/:id — Détail + plan de sièges (avec disponibilité)
+// GET /api/seances/:id — Détail léger (film, salle, prix, dateHeure)
+// Appelé une fois à l'affichage de la page séance — pas de calcul sièges
 // ══════════════════════════════════════════════════════════════
 exports.getSeanceById = async (req, res, next) => {
   try {
@@ -42,6 +43,30 @@ exports.getSeanceById = async (req, res, next) => {
       where: { id },
       include: {
         film: true,
+        salle: { select: { id: true, nom: true, capacite: true } },
+      },
+    });
+    if (!seance) return sendNotFound(res, "Séance non trouvée");
+
+    return sendSuccess(res, { seance }, "Séance récupérée");
+  } catch (err) {
+    next(err);
+  }
+};
+
+// ══════════════════════════════════════════════════════════════
+// GET /api/seances/:id/disponibilite — Plan de sièges avec statuts
+// Appelable en polling (Sprint 3) — ne retourne que les sièges
+// ══════════════════════════════════════════════════════════════
+exports.getDisponibilite = async (req, res, next) => {
+  try {
+    const id = parseId(req.params.id);
+    if (!id) return sendError(res, "Identifiant de séance invalide", 400, "BAD_REQUEST");
+
+    const seance = await prisma.seance.findUnique({
+      where: { id },
+      include: {
+        film: { select: { titre: true } },
         salle: {
           include: {
             sieges: { orderBy: [{ rangee: "asc" }, { numero: "asc" }] },
@@ -56,28 +81,30 @@ exports.getSeanceById = async (req, res, next) => {
       where: { reservation: { seanceId: id, statut: { in: STATUTS_OCCUPANTS } } },
       select: { siegeId: true },
     });
-    const prisIds = new Set(billetsPris.map((b) => b.siegeId));
+    const prises = new Set(billetsPris.map((b) => b.siegeId));
 
     const sieges = seance.salle.sieges.map((s) => ({
       id: s.id,
       numero: s.numero,
       rangee: s.rangee,
-      occupe: prisIds.has(s.id),
+      statut: prises.has(s.id) ? "occupé" : "libre",
     }));
+
+    const placesOccupees = prises.size;
+    const placesLibres = seance.salle.sieges.length - placesOccupees;
 
     return sendSuccess(
       res,
       {
-        seance: {
-          id: seance.id,
-          dateHeure: seance.dateHeure,
-          prix: seance.prix,
-          film: seance.film,
-          salle: { id: seance.salle.id, nom: seance.salle.nom, capacite: seance.salle.capacite },
-          sieges,
-        },
+        seanceId: seance.id,
+        film: seance.film.titre,
+        dateHeure: seance.dateHeure,
+        salle: seance.salle.nom,
+        sieges,
+        placesLibres,
+        placesOccupees,
       },
-      "Séance récupérée"
+      "Disponibilité récupérée"
     );
   } catch (err) {
     next(err);

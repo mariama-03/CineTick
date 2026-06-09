@@ -14,15 +14,25 @@ router.get("/", (req, res, next) => {
   next();
 }, seanceController.getSeances);
 
-// GET /api/seances/:id — Détail d'une séance + plan de sièges (disponibilité)
+// GET /api/seances/:id — Détail léger d'une séance (film, salle, prix)
 router.get("/:id", (req, res, next) => {
   /* #swagger.tags = ['Séances']
-     #swagger.summary = 'Détail d\'une séance avec le plan de sièges et leur disponibilité'
+     #swagger.summary = 'Détail d\'une séance (film, salle, prix, dateHeure)'
      #swagger.responses[200] = { schema: { $ref: '#/definitions/SuccessResponse' } }
      #swagger.responses[404] = { schema: { $ref: '#/definitions/ErrorResponse' } }
   */
   next();
 }, seanceController.getSeanceById);
+
+// GET /api/seances/:id/disponibilite — Plan de sièges avec statuts libre/occupé
+router.get("/:id/disponibilite", (req, res, next) => {
+  /* #swagger.tags = ['Séances']
+     #swagger.summary = 'Disponibilité des sièges d\'une séance (polling-friendly)'
+     #swagger.responses[200] = { schema: { $ref: '#/definitions/SuccessResponse' } }
+     #swagger.responses[404] = { schema: { $ref: '#/definitions/ErrorResponse' } }
+  */
+  next();
+}, seanceController.getDisponibilite);
 
 // POST /api/seances — Créer une séance (ADMIN)
 router.post("/", authMiddleware, adminMiddleware, createSeanceValidation, handleValidationErrors, (req, res, next) => {
