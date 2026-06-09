@@ -39,4 +39,4 @@ function demarrerJobExpiration() {
   );
 }
 
-module.exports = { demarrerJobExpiration };
+module.exports = { demarrerJobExpiration, expirerReservations };
