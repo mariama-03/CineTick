@@ -20,7 +20,7 @@ exports.createReservation = async (req, res, next) => {
     const sid = Number(req.body.seanceId);
     const demandes = (req.body.siegeIds || []).map(Number);
 
-    // 1. La séance existe ?
+    // 1. La séance existe ? (hors transaction — lecture légère non critique)
     const seance = await prisma.seance.findUnique({
       where: { id: sid },
       include: { salle: { include: { sieges: true } } },
@@ -34,20 +34,32 @@ exports.createReservation = async (req, res, next) => {
       return sendError(res, "Certains sièges n'appartiennent pas à cette salle.", 400, "BAD_REQUEST");
     }
 
-    // 3. Sièges déjà pris pour cette séance ?
-    const dejaPris = await prisma.billet.findMany({
-      where: {
-        siegeId: { in: demandes },
-        reservation: { seanceId: sid, statut: { in: STATUTS_OCCUPANTS } },
-      },
-      select: { siegeId: true },
-    });
-    if (dejaPris.length) {
-      return sendError(res, "Un ou plusieurs sièges sont déjà réservés.", 409, "SEAT_TAKEN");
-    }
-
-    // 4. Créer la réservation + les billets (QR) de façon atomique
+    // 3 + 4. Vérification disponibilité + création dans la MÊME transaction avec verrou
+    // SELECT FOR UPDATE verrouille les lignes Siege concernées jusqu'au commit,
+    // empêchant deux requêtes concurrentes de passer la vérification simultanément.
     const reservation = await prisma.$transaction(async (tx) => {
+      // Verrouiller les sièges demandés pour éviter le TOCTOU (double-réservation)
+      await tx.$queryRawUnsafe(
+        `SELECT id FROM Siege WHERE id IN (${demandes.join(",")}) FOR UPDATE`
+      );
+
+      // Vérifier la disponibilité à l'intérieur du verrou
+      const dejaPris = await tx.billet.findMany({
+        where: {
+          siegeId: { in: demandes },
+          reservation: { seanceId: sid, statut: { in: STATUTS_OCCUPANTS } },
+        },
+        select: { siegeId: true },
+      });
+      if (dejaPris.length) {
+        const ids = dejaPris.map((b) => b.siegeId).join(", ");
+        throw Object.assign(new Error(`Sièges déjà réservés : ${ids}`), {
+          code: "SEAT_TAKEN",
+          status: 409,
+        });
+      }
+
+      // Créer la réservation + les billets (QR) de façon atomique
       const r = await tx.reservation.create({
         data: { userId, seanceId: sid, statut: "EN_ATTENTE" },
       });
@@ -55,7 +67,7 @@ exports.createReservation = async (req, res, next) => {
         data: demandes.map((siegeId) => ({
           reservationId: r.id,
           siegeId,
-          qrCode: crypto.randomUUID(), // identifiant unique encodé dans le QR
+          qrCode: crypto.randomUUID(),
         })),
       });
       return r;
@@ -73,6 +85,10 @@ exports.createReservation = async (req, res, next) => {
     const montant = Number(seance.prix) * demandes.length;
     return sendSuccess(res, { reservation: full, montant }, "Réservation créée", 201);
   } catch (err) {
+    // Erreur métier levée depuis la transaction (siège déjà pris)
+    if (err.code === "SEAT_TAKEN") {
+      return sendError(res, err.message, err.status, "SEAT_TAKEN");
+    }
     next(err);
   }
 };
