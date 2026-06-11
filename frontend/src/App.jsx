@@ -6,6 +6,9 @@ import LoginPage from "./pages/auth/LoginPage";
 import RegisterPage from "./pages/auth/RegisterPage";
 import MonComptePage from "./pages/MonComptePage";
 import MesBilletsPage from "./pages/MesBilletsPage";
+import SelectSeatPage from "./pages/SelectSeatPage";
+import PaymentPage from "./pages/PaymentPage";
+import ConfirmationPage from "./pages/ConfirmationPage";
 import NotFoundPage from "./pages/NotFoundPage";
 import ProtectedRoute from "./components/common/ProtectedRoute";
 import Loader from "./components/common/Loader";
@@ -35,7 +38,10 @@ function App() {
         <Route element={<ProtectedRoute />}>
           <Route path="/mon-compte" element={<MonComptePage />} />
           <Route path="/mes-billets" element={<MesBilletsPage />} />
-          {/* Les routes des sprints suivants s'ajouteront ici */}
+          {/* Parcours de réservation (Sprint 2 — données mock pour l'instant) */}
+          <Route path="/select-seat" element={<SelectSeatPage />} />
+          <Route path="/payment" element={<PaymentPage />} />
+          <Route path="/confirmation" element={<ConfirmationPage />} />
         </Route>
 
         {/* URL inconnue → page 404 */}

@@ -1,8 +1,10 @@
 import { Clock } from "./icons";
 import { Button } from "./Button";
 
-// Carte film (reprise des maquettes Figma)
+// Carte film (reprise des maquettes) — les séances proviennent du backend
 export function MovieCard({ movie, onSelectShowtime }) {
+  const seances = movie.seances || [];
+
   return (
     <div className="bg-[#111827] rounded-xl overflow-hidden border border-[#374151] hover:border-[#F5A623] transition-all group">
       <div className="aspect-[2/3] overflow-hidden">
@@ -33,24 +35,29 @@ export function MovieCard({ movie, onSelectShowtime }) {
 
         <div className="mb-3">
           <p className="text-xs text-[#9CA3AF] mb-2">Séances disponibles :</p>
-          <div className="flex flex-wrap gap-2">
-            {movie.showtimes.map((time) => (
-              <button
-                key={time}
-                onClick={() => onSelectShowtime(movie.id, time)}
-                className="px-3 py-1 bg-[#1F2937] text-[#F5F5F5] rounded-lg text-sm hover:bg-[#F5A623] hover:text-[#0D0D0D] transition-colors"
-              >
-                {time}
-              </button>
-            ))}
-          </div>
+          {seances.length > 0 ? (
+            <div className="flex flex-wrap gap-2">
+              {seances.map((s) => (
+                <button
+                  key={s.id}
+                  onClick={() => onSelectShowtime(s.id)}
+                  className="px-3 py-1 bg-[#1F2937] text-[#F5F5F5] rounded-lg text-sm hover:bg-[#F5A623] hover:text-[#0D0D0D] transition-colors"
+                >
+                  {s.label}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <p className="text-xs text-[#9CA3AF]">Aucune séance programmée</p>
+          )}
         </div>
 
         <Button
           variant="primary"
           className="w-full"
           size="sm"
-          onClick={() => onSelectShowtime(movie.id, movie.showtimes[0])}
+          onClick={() => seances[0] && onSelectShowtime(seances[0].id)}
+          disabled={seances.length === 0}
         >
           Réserver
         </Button>
