@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { Toaster } from "react-hot-toast";
 import { useAuth } from "./context/AuthContext";
 import HomePage from "./pages/HomePage";
+import FilmDetailPage from "./pages/FilmDetailPage";
 import LoginPage from "./pages/auth/LoginPage";
 import RegisterPage from "./pages/auth/RegisterPage";
 import MonComptePage from "./pages/MonComptePage";
@@ -31,6 +32,7 @@ function App() {
       <Routes>
         {/* Routes publiques */}
         <Route path="/" element={<HomePage />} />
+        <Route path="/films/:id" element={<FilmDetailPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
 
@@ -38,8 +40,8 @@ function App() {
         <Route element={<ProtectedRoute />}>
           <Route path="/mon-compte" element={<MonComptePage />} />
           <Route path="/mes-billets" element={<MesBilletsPage />} />
-          {/* Parcours de réservation (Sprint 2 — données mock pour l'instant) */}
-          <Route path="/select-seat" element={<SelectSeatPage />} />
+          {/* Parcours de réservation */}
+          <Route path="/reservation/:seanceId" element={<SelectSeatPage />} />
           <Route path="/payment" element={<PaymentPage />} />
           <Route path="/confirmation" element={<ConfirmationPage />} />
         </Route>

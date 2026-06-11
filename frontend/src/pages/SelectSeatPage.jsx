@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import toast from "react-hot-toast";
 import { ArrowLeft } from "../components/icons";
 import { Header } from "../components/Header";
@@ -30,7 +30,7 @@ function Legend({ color, label }) {
 
 function SelectSeatPage() {
   const navigate = useNavigate();
-  const { seanceId } = JSON.parse(localStorage.getItem("selectedSeance") || "{}");
+  const { seanceId } = useParams();
 
   const [seance, setSeance] = useState(null);
   const [loading, setLoading] = useState(true);

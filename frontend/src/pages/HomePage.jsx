@@ -1,72 +1,26 @@
-import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import toast from "react-hot-toast";
-import { useAuth } from "../context/AuthContext";
+import { useState } from "react";
 import { Search, Calendar, ChevronLeft, ChevronRight } from "../components/icons";
 import { Header } from "../components/Header";
 import { Footer } from "../components/Footer";
-import { MovieCard } from "../components/MovieCard";
 import { Button } from "../components/Button";
-import Loader from "../components/common/Loader";
-import { getFilms } from "../api/films.api";
+import { FilmList } from "../components/film/FilmList";
+import useFilms from "../hooks/useFilms";
 
-function formatDuree(min) {
-  const h = Math.floor(min / 60);
-  const m = min % 60;
-  return m ? `${h}h ${String(m).padStart(2, "0")}min` : `${h}h`;
-}
-
-function formatHeure(iso) {
-  const d = new Date(iso);
-  return `${String(d.getHours()).padStart(2, "0")}h${String(d.getMinutes()).padStart(2, "0")}`;
-}
-
-function normaliser(f) {
-  return {
-    id: String(f.id),
-    title: f.titre,
-    genre: f.genre,
-    duration: formatDuree(f.duree),
-    poster: f.affiche,
-    synopsis: f.description,
-    seances: (f.seances || []).map((s) => ({ id: s.id, label: formatHeure(s.dateHeure) })),
-  };
-}
+const FILMS_PAR_PAGE = 6;
 
 function HomePage() {
-  const navigate = useNavigate();
-  const { isAuthenticated } = useAuth();
-  const [films, setFilms] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const { films, loading, erreur } = useFilms({ page: 1, limit: 100 });
   const [selectedGenre, setSelectedGenre] = useState("Tous");
-  const [selectedDate, setSelectedDate] = useState("2026-04-26");
+  const [selectedDate, setSelectedDate] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
-  const moviesPerPage = 6;
 
-  useEffect(() => {
-    getFilms()
-      .then((res) => setFilms(res.data.data.films.map(normaliser)))
-      .catch(() => setError("Impossible de charger les films. Le backend est-il bien lancé ?"))
-      .finally(() => setLoading(false));
-  }, []);
+  const genres = ["Tous", ...Array.from(new Set(films.map((f) => f.genre).filter(Boolean)))];
 
-  const genres = ["Tous", ...Array.from(new Set(films.map((f) => f.genre)))];
-
-  const handleSelectShowtime = (seanceId) => {
-    if (!isAuthenticated()) {
-      toast("Connectez-vous pour réserver une séance");
-      navigate("/login");
-      return;
-    }
-    navigate(`/reservation/${seanceId}`);
-  };
-
-  const filteredMovies =
-    selectedGenre === "Tous" ? films : films.filter((m) => m.genre === selectedGenre);
-  const totalPages = Math.ceil(filteredMovies.length / moviesPerPage);
-  const startIndex = (currentPage - 1) * moviesPerPage;
-  const displayedMovies = filteredMovies.slice(startIndex, startIndex + moviesPerPage);
+  const filteredFilms =
+    selectedGenre === "Tous" ? films : films.filter((f) => f.genre === selectedGenre);
+  const totalPages = Math.ceil(filteredFilms.length / FILMS_PAR_PAGE);
+  const startIndex = (currentPage - 1) * FILMS_PAR_PAGE;
+  const displayedFilms = filteredFilms.slice(startIndex, startIndex + FILMS_PAR_PAGE);
 
   return (
     <div className="min-h-screen flex flex-col bg-[#0D0D0D]">
@@ -131,51 +85,31 @@ function HomePage() {
       </div>
 
       <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
-        {loading ? (
-          <Loader message="Chargement des films..." />
-        ) : error ? (
-          <div className="text-center py-16">
-            <p className="text-[#E50914]">{error}</p>
-          </div>
-        ) : displayedMovies.length > 0 ? (
-          <>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
-              {displayedMovies.map((movie) => (
-                <MovieCard key={movie.id} movie={movie} onSelectShowtime={handleSelectShowtime} />
-              ))}
-            </div>
+        <FilmList films={displayedFilms} loading={loading} erreur={erreur} />
 
-            {totalPages > 1 && (
-              <div className="flex items-center justify-center gap-4">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                  disabled={currentPage === 1}
-                >
-                  <ChevronLeft className="w-5 h-5" />
-                </Button>
+        {!loading && !erreur && totalPages > 1 && (
+          <div className="flex items-center justify-center gap-4 mt-8">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+              disabled={currentPage === 1}
+            >
+              <ChevronLeft className="w-5 h-5" />
+            </Button>
 
-                <span className="text-[#F5F5F5]">
-                  Page {currentPage} sur {totalPages}
-                </span>
+            <span className="text-[#F5F5F5]">
+              Page {currentPage} sur {totalPages}
+            </span>
 
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                  disabled={currentPage === totalPages}
-                >
-                  <ChevronRight className="w-5 h-5" />
-                </Button>
-              </div>
-            )}
-          </>
-        ) : (
-          <div className="text-center py-16">
-            <Search className="w-16 h-16 text-[#9CA3AF] mx-auto mb-4" />
-            <h3 className="text-xl font-semibold text-[#F5F5F5] mb-2">Aucun film disponible</h3>
-            <p className="text-[#9CA3AF]">Reviens plus tard ou change de genre.</p>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+              disabled={currentPage === totalPages}
+            >
+              <ChevronRight className="w-5 h-5" />
+            </Button>
           </div>
         )}
       </main>
