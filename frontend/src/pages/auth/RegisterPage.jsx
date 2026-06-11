@@ -4,6 +4,7 @@ import toast from "react-hot-toast";
 import { Film, Eye, EyeOff } from "../../components/icons";
 import { Button } from "../../components/Button";
 import { Input } from "../../components/Input";
+import { PasswordChecklist } from "../../components/common/PasswordChecklist";
 import { useAuth } from "../../context/AuthContext";
 import { register as registerApi } from "../../api/auth.api";
 
@@ -13,6 +14,7 @@ function RegisterPage() {
 
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
+  const [passwordFocused, setPasswordFocused] = useState(false);
   const [loading, setLoading] = useState(false);
   const [erreurGlobale, setErreurGlobale] = useState("");
   const [formData, setFormData] = useState({
@@ -47,10 +49,14 @@ function RegisterPage() {
     if (formData.motDePasse !== formData.confirmation)
       e.confirmation = "Les mots de passe ne correspondent pas";
 
-    // Téléphone optionnel ; si fourni, format souple (8 à 15 chiffres, + optionnel)
     if (formData.telephone.trim()) {
       const tel = formData.telephone.replace(/\s/g, "");
-      if (!/^[+]?[0-9]{8,15}$/.test(tel)) e.telephone = "Format : +221 77 000 00 00";
+      if (!tel.startsWith("+"))
+        e.telephone = "Le numéro doit commencer par + suivi de l'indicatif pays (ex : +221)";
+      else if (/^\+0/.test(tel))
+        e.telephone = "L'indicatif pays ne peut pas commencer par 0";
+      else if (!/^\+[1-9][0-9]{7,14}$/.test(tel))
+        e.telephone = "Numéro trop court ou trop long. Ex : +221 77 123 45 67";
     }
 
     setErreurs(e);
@@ -87,8 +93,9 @@ function RegisterPage() {
           serveur[er.field] = er.message;
         });
         setErreurs(serveur);
+      } else if (err.response?.status === 409) {
+        setErreurs({ email: "Cet email est déjà utilisé" });
       } else {
-        // 409 (email déjà pris) ou autre
         setErreurGlobale(err.response?.data?.message || "Erreur lors de l'inscription.");
       }
     } finally {
@@ -192,9 +199,10 @@ function RegisterPage() {
               <Input
                 id="motDePasse"
                 type={showPassword ? "text" : "password"}
-                placeholder="Min. 8 car., 1 majuscule, 1 chiffre"
+                placeholder="Min. 8 caractères, 1 majuscule, 1 chiffre"
                 value={formData.motDePasse}
                 onChange={(e) => handleChange("motDePasse", e.target.value)}
+                onFocus={() => setPasswordFocused(true)}
                 error={!!erreurs.motDePasse}
                 required
               />
@@ -221,6 +229,7 @@ function RegisterPage() {
                 placeholder="••••••••"
                 value={formData.confirmation}
                 onChange={(e) => handleChange("confirmation", e.target.value)}
+                onFocus={() => setPasswordFocused(true)}
                 error={!!erreurs.confirmation}
                 required
               />
@@ -237,6 +246,14 @@ function RegisterPage() {
               <p className="mt-1 text-sm text-[#E50914]">{erreurs.confirmation}</p>
             )}
           </div>
+
+          {passwordFocused && (
+            <PasswordChecklist
+              value={formData.motDePasse}
+              confirmation={formData.confirmation}
+              showMatch={formData.confirmation.length > 0}
+            />
+          )}
 
           <Button type="submit" className="w-full" size="lg" disabled={loading}>
             {loading ? "Inscription en cours..." : "S'inscrire"}

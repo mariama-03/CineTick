@@ -30,12 +30,12 @@ function App() {
       />
       <Routes>
         {/* Routes publiques */}
+        <Route path="/" element={<HomePage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
 
         {/* Routes protégées — redirigent vers /login si non connecté */}
         <Route element={<ProtectedRoute />}>
-          <Route path="/" element={<HomePage />} />
           <Route path="/mon-compte" element={<MonComptePage />} />
           <Route path="/mes-billets" element={<MesBilletsPage />} />
           {/* Parcours de réservation (Sprint 2 — données mock pour l'instant) */}
