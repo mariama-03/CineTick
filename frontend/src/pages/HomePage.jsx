@@ -1,8 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
+import { useAuth } from "../context/AuthContext";
 import { Search, Calendar, ChevronLeft, ChevronRight } from "../components/icons";
 import { Header } from "../components/Header";
 import { Footer } from "../components/Footer";
@@ -11,20 +10,17 @@ import { Button } from "../components/Button";
 import Loader from "../components/common/Loader";
 import { getFilms } from "../api/films.api";
 
-// minutes -> "2h 41min"
 function formatDuree(min) {
   const h = Math.floor(min / 60);
   const m = min % 60;
   return m ? `${h}h ${String(m).padStart(2, "0")}min` : `${h}h`;
 }
 
-// date ISO -> "20h00"
 function formatHeure(iso) {
   const d = new Date(iso);
   return `${String(d.getHours()).padStart(2, "0")}h${String(d.getMinutes()).padStart(2, "0")}`;
 }
 
-// Film backend -> objet attendu par MovieCard (on garde l'id de chaque séance)
 function normaliser(f) {
   return {
     id: String(f.id),
@@ -39,15 +35,10 @@ function normaliser(f) {
 
 function HomePage() {
   const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
   const [films, setFilms] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-import { useAuth } from "../context/AuthContext";
-import { movies, genres } from "../data/movies";
-
-function HomePage() {
-  const { isAuthenticated } = useAuth();
-  const navigate = useNavigate();
   const [selectedGenre, setSelectedGenre] = useState("Tous");
   const [selectedDate, setSelectedDate] = useState("2026-04-26");
   const [currentPage, setCurrentPage] = useState(1);
@@ -62,17 +53,13 @@ function HomePage() {
 
   const genres = ["Tous", ...Array.from(new Set(films.map((f) => f.genre)))];
 
-  // On stocke l'id de la séance choisie, puis on va au choix des sièges
   const handleSelectShowtime = (seanceId) => {
-    localStorage.setItem("selectedSeance", JSON.stringify({ seanceId }));
-    navigate("/select-seat");
-  const handleSelectShowtime = () => {
     if (!isAuthenticated()) {
       toast("Connectez-vous pour réserver une séance");
       navigate("/login");
       return;
     }
-    toast("🎬 Réservation de séance — disponible au Sprint 2");
+    navigate(`/reservation/${seanceId}`);
   };
 
   const filteredMovies =
