@@ -7,6 +7,7 @@ import { Footer } from "../components/Footer";
 import { Button } from "../components/Button";
 import Loader from "../components/common/Loader";
 import { getSeanceById, createReservation } from "../api/booking.api";
+import { getDisponibilite } from "../api/seance.api";
 
 function formatDateHeure(iso) {
   const d = new Date(iso);
@@ -33,6 +34,7 @@ function SelectSeatPage() {
   const { seanceId } = useParams();
 
   const [seance, setSeance] = useState(null);
+  const [sieges, setSieges] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [selected, setSelected] = useState([]); // ids des sièges choisis
@@ -43,8 +45,18 @@ function SelectSeatPage() {
       setLoading(false);
       return;
     }
-    getSeanceById(seanceId)
-      .then((res) => setSeance(res.data.data.seance))
+    // getSeanceById → métadonnées (film, salle, prix, dateHeure)
+    // getDisponibilite → plan de sièges avec statuts libre/occupé
+    Promise.all([getSeanceById(seanceId), getDisponibilite(seanceId)])
+      .then(([seanceRes, dispoRes]) => {
+        setSeance(seanceRes.data.data.seance);
+        setSieges(
+          (dispoRes.data.data.sieges || []).map((s) => ({
+            ...s,
+            occupe: s.statut === "occupé",
+          }))
+        );
+      })
       .catch(() => setError("Impossible de charger la séance."))
       .finally(() => setLoading(false));
   }, [seanceId]);
@@ -61,9 +73,9 @@ function SelectSeatPage() {
 
   const prix = seance ? Number(seance.prix) : 0;
   const total = selected.length * prix;
-  const selectedNumeros = seance
-    ? seance.sieges.filter((s) => selected.includes(s.id)).map((s) => s.numero)
-    : [];
+  const selectedNumeros = sieges
+    .filter((s) => selected.includes(s.id))
+    .map((s) => s.numero);
 
   const handleConfirm = async () => {
     if (selected.length === 0) {
@@ -102,7 +114,7 @@ function SelectSeatPage() {
     );
   }
 
-  if (!seanceId || !seance) {
+  if (!seanceId || !seance || sieges.length === 0) {
     return (
       <div className="min-h-screen flex flex-col bg-[#0D0D0D]">
         <Header />
@@ -115,7 +127,7 @@ function SelectSeatPage() {
     );
   }
 
-  const rows = [...new Set(seance.sieges.map((s) => s.rangee))];
+  const rows = [...new Set(sieges.map((s) => s.rangee))];
 
   return (
     <div className="min-h-screen flex flex-col bg-[#0D0D0D]">
@@ -153,7 +165,7 @@ function SelectSeatPage() {
                   <div key={row} className="flex items-center gap-2">
                     <span className="w-6 text-[#9CA3AF] font-semibold text-sm">{row}</span>
                     <div className="flex gap-2 flex-1 justify-center flex-wrap">
-                      {seance.sieges
+                      {sieges
                         .filter((s) => s.rangee === row)
                         .map((s) => (
                           <button

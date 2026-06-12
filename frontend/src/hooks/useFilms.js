@@ -18,8 +18,8 @@ const useFilms = ({ page = 1, limit = 12 } = {}) => {
         if (!annuler) {
           const data = res.data.data;
           setFilms(data.films || []);
-          if (data.total !== undefined) {
-            setPagination({ total: data.total, page: data.page, totalPages: data.totalPages });
+          if (data.pagination) {
+            setPagination(data.pagination);
           }
         }
       } catch {
