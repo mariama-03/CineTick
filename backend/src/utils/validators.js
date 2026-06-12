@@ -1,31 +1,42 @@
 const { body, validationResult } = require("express-validator");
 
+// Lettres (accents inclus), espaces, tirets et apostrophes uniquement
+const REGEX_NOM = /^[\p{L}\s'’-]+$/u;
+
 // Règles de validation pour l'inscription
 const registerValidation = [
   body("nom")
     .trim()
     .notEmpty().withMessage("Le nom est obligatoire")
-    .isLength({ min: 2, max: 50 }).withMessage("Le nom doit faire entre 2 et 50 caractères"),
+    .isLength({ min: 2, max: 50 }).withMessage("Le nom doit faire entre 2 et 50 caractères")
+    .matches(REGEX_NOM).withMessage("Le nom ne peut contenir que des lettres, espaces, tirets et apostrophes"),
 
   body("prenom")
     .trim()
     .notEmpty().withMessage("Le prénom est obligatoire")
-    .isLength({ min: 2, max: 50 }).withMessage("Le prénom doit faire entre 2 et 50 caractères"),
+    .isLength({ min: 2, max: 50 }).withMessage("Le prénom doit faire entre 2 et 50 caractères")
+    .matches(REGEX_NOM).withMessage("Le prénom ne peut contenir que des lettres, espaces, tirets et apostrophes"),
 
   body("email")
     .trim()
     .notEmpty().withMessage("L'email est obligatoire")
     .isEmail().withMessage("Format email invalide")
+    // La colonne MySQL est VARCHAR(191) — sans ce plafond, un email RFC-valide
+    // trop long provoquerait une erreur SQL brute (500) au lieu d'un 422
+    .isLength({ max: 191 }).withMessage("L'email est trop long (191 caractères maximum)")
     .normalizeEmail(), // convertit en minuscules, supprime les espaces
 
   body("motDePasse")
     .notEmpty().withMessage("Le mot de passe est obligatoire")
-    .isLength({ min: 8 }).withMessage("Le mot de passe doit faire au moins 8 caractères")
-.matches(/[A-Z]/).withMessage("Le mot de passe doit contenir au moins une majuscule")
+    // max 72 : bcrypt tronque silencieusement au-delà de 72 octets —
+    // les caractères suivants ne seraient pas pris en compte à la connexion
+    .isLength({ min: 8, max: 72 }).withMessage("Le mot de passe doit faire entre 8 et 72 caractères")
+    .matches(/[A-Z]/).withMessage("Le mot de passe doit contenir au moins une majuscule")
     .matches(/[0-9]/).withMessage("Le mot de passe doit contenir au moins un chiffre"),
 
   body("telephone")
-    .optional()
+    // values: "falsy" (syntaxe express-validator v7) — skip aussi null et ""
+    .optional({ values: "falsy" })
     .matches(/^\+[1-9][0-9]{7,14}$/).withMessage("Format invalide. Exemple : +221770000000"),
 ];
 
@@ -60,15 +71,20 @@ const updateProfilValidation = [
   body("nom")
     .optional()
     .trim()
-    .isLength({ min: 2, max: 50 }).withMessage("Le nom doit faire entre 2 et 50 caractères"),
+    .isLength({ min: 2, max: 50 }).withMessage("Le nom doit faire entre 2 et 50 caractères")
+    .matches(REGEX_NOM).withMessage("Le nom ne peut contenir que des lettres, espaces, tirets et apostrophes"),
 
   body("prenom")
     .optional()
     .trim()
-    .isLength({ min: 2, max: 50 }).withMessage("Le prénom doit faire entre 2 et 50 caractères"),
+    .isLength({ min: 2, max: 50 }).withMessage("Le prénom doit faire entre 2 et 50 caractères")
+    .matches(REGEX_NOM).withMessage("Le prénom ne peut contenir que des lettres, espaces, tirets et apostrophes"),
 
   body("telephone")
-    .optional({ nullable: true })
+    // ⚠️ { nullable: true } est une syntaxe v6 supprimée en express-validator v7
+    // (option ignorée → null échouait la regex → 422 pour tout profil sans téléphone).
+    // values: "falsy" skip undefined, null et "" — le contrôleur convertit en null.
+    .optional({ values: "falsy" })
     .matches(/^\+[1-9][0-9]{7,14}$/).withMessage("Format invalide. Exemple : +221770000000"),
 ];
 

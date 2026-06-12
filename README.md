@@ -15,6 +15,7 @@ Année universitaire 2025–2026 · Superviseur : Dr. Samba Diaw
 - [Prérequis](#prérequis)
 - [Installation et lancement](#installation-et-lancement)
 - [Variables d'environnement](#variables-denvironnement)
+- [Routes API](#routes-api)
 - [Commandes utiles](#commandes-utiles)
 - [Conventions Git](#conventions-git)
 - [Structure du projet](#structure-du-projet)
@@ -125,7 +126,7 @@ npm run db:seed
 ```bash
 # Backend (depuis backend/)
 npm run dev
-# → API disponible sur http://localhost:3000
+# → API disponible sur http://localhost:5000
 
 # Frontend (depuis frontend/)
 npm run dev
@@ -147,7 +148,7 @@ JWT_SECRET="une_chaine_secrete_longue_et_aleatoire"
 JWT_EXPIRES_IN="7d"
 
 # Serveur
-PORT=3000
+PORT=5000
 NODE_ENV=development
 
 # Wave API (paiement)
@@ -156,6 +157,68 @@ WAVE_API_URL="https://api.wave.com/v1"
 ```
 
 > ⚠️ Ne commite **jamais** le fichier `.env`. Il est déjà dans le `.gitignore`.
+
+---
+
+## Routes API
+
+Toutes les routes sont préfixées par `/api`. La documentation interactive Swagger est disponible sur `http://localhost:5000/api/docs` (générer d'abord avec `npm run swagger`).
+
+Les réponses suivent le format standard : `{ success, message, data }` (succès) ou `{ success, error, message }` (erreur).
+
+### Authentification — `/api/auth` (Sprint 1)
+
+| Méthode | Route | Accès | Description |
+|---|---|---|---|
+| `POST` | `/auth/register` | Public (rate limit 10/15min) | Inscription — retourne token JWT + profil |
+| `POST` | `/auth/login` | Public (rate limit 10/15min) | Connexion — retourne token JWT + profil |
+| `GET` | `/auth/me` | Connecté | Profil de l'utilisateur courant |
+| `PUT` | `/auth/profil` | Connecté | Modifier nom, prénom, téléphone |
+
+### Films — `/api/films` (Sprint 2)
+
+| Méthode | Route | Accès | Description |
+|---|---|---|---|
+| `GET` | `/films` | Public | Films actifs, paginés (`?page=&limit=`), filtres `?genre=` et `?q=` |
+| `GET` | `/films/:id` | Public | Détail + séances futures (avec `placesOccupees` par séance) |
+| `POST` | `/films` | ADMIN | Créer un film |
+| `PUT` | `/films/:id` | ADMIN | Modifier un film (champs partiels) |
+| `PATCH` | `/films/:id/toggle` | ADMIN | Activer / désactiver (soft delete) |
+| `DELETE` | `/films/:id` | ADMIN | Supprimer (refusé en 409 si des séances existent) |
+
+### Salles — `/api/salles` (Sprint 2)
+
+| Méthode | Route | Accès | Description |
+|---|---|---|---|
+| `GET` | `/salles` | ADMIN | Liste des salles |
+| `GET` | `/salles/:id` | ADMIN | Détail + sièges |
+| `POST` | `/salles` | ADMIN | Créer une salle — les sièges (A1→Xn) sont générés automatiquement en transaction |
+
+### Séances — `/api/seances` (Sprint 2)
+
+| Méthode | Route | Accès | Description |
+|---|---|---|---|
+| `GET` | `/seances` | Public | Liste (filtre `?filmId=`) |
+| `GET` | `/seances/:id` | Public | Détail léger (film, salle, prix, dateHeure) |
+| `GET` | `/seances/:id/disponibilite` | Public | Plan de sièges avec statuts libre/occupé |
+| `POST` | `/seances` | ADMIN | Créer (409 si conflit de créneau dans la salle) |
+| `PUT` | `/seances/:id` | ADMIN | Modifier (vérification de conflit incluse) |
+| `DELETE` | `/seances/:id` | ADMIN | Supprimer (annule les réservations liées) |
+
+### Réservations — `/api/reservations` (Sprint 2)
+
+| Méthode | Route | Accès | Description |
+|---|---|---|---|
+| `POST` | `/reservations` | Connecté | Créer (body : `{ seanceId, siegeIds[] }`) — billets QR générés, verrou anti double-réservation |
+| `GET` | `/reservations` | Connecté | Mes réservations |
+| `GET` | `/reservations/:id` | Propriétaire ou ADMIN | Détail d'une réservation |
+| `PATCH` | `/reservations/:id/annuler` | Propriétaire ou ADMIN | Annuler (libère les sièges) |
+
+### Paiements — `/api/paiements` (Sprint 2)
+
+| Méthode | Route | Accès | Description |
+|---|---|---|---|
+| `POST` | `/paiements` | Connecté | Payer une réservation (body : `{ reservationId, methode? }`) — paiement **simulé** pour l'instant |
 
 ---
 

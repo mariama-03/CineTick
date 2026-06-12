@@ -77,7 +77,7 @@ function FilmDetailPage() {
             <img
               src={film.affiche}
               alt={film.titre}
-              onError={(e) => { e.target.src = "/placeholder-film.jpg"; }}
+              onError={(e) => { e.target.onerror = null; e.target.src = "/placeholder-film.svg"; }}
               className="w-full rounded-xl shadow-2xl object-cover aspect-[2/3]"
             />
           </div>

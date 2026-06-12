@@ -1,5 +1,6 @@
 const prisma = require("../config/db");
 const { sendSuccess, sendError, sendNotFound } = require("../utils/response");
+const { STATUTS_OCCUPANTS } = require("../utils/constants");
 
 // ── Utilitaire : valider l'id de l'URL (entier positif) ──────
 const parseId = (value) => {
@@ -76,6 +77,25 @@ exports.getFilmById = async (req, res, next) => {
     });
 
     if (!film) return sendNotFound(res, "Film non trouvé");
+
+    // Taux d'occupation par séance : nombre de billets liés à une réservation
+    // active (EN_ATTENTE ou CONFIRMEE) — alimente les badges de disponibilité
+    // du frontend (SeanceSelector : vert / orange / rouge)
+    const seanceIds = film.seances.map((s) => s.id);
+    const occupees = {};
+    if (seanceIds.length) {
+      const billets = await prisma.billet.findMany({
+        where: {
+          reservation: { seanceId: { in: seanceIds }, statut: { in: STATUTS_OCCUPANTS } },
+        },
+        select: { reservation: { select: { seanceId: true } } },
+      });
+      for (const b of billets) {
+        const sid = b.reservation.seanceId;
+        occupees[sid] = (occupees[sid] || 0) + 1;
+      }
+    }
+    film.seances = film.seances.map((s) => ({ ...s, placesOccupees: occupees[s.id] || 0 }));
 
     return sendSuccess(res, { film }, "Film récupéré");
   } catch (err) {

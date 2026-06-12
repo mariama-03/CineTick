@@ -33,16 +33,24 @@ function RegisterPage() {
     setErreurGlobale("");
   };
 
-  // Validation côté client, alignée sur le backend (mdp ≥ 8, 1 maj, 1 chiffre)
+  // Lettres (accents inclus), espaces, tirets, apostrophes — même regex que le backend
+  const REGEX_NOM = /^[\p{L}\s'’-]+$/u;
+
+  // Validation côté client, alignée sur le backend (mdp 8-72, 1 maj, 1 chiffre)
   const valider = () => {
     const e = {};
     if (!formData.nom.trim()) e.nom = "Obligatoire";
+    else if (formData.nom.trim().length < 2) e.nom = "Minimum 2 caractères";
+    else if (!REGEX_NOM.test(formData.nom.trim())) e.nom = "Lettres uniquement";
     if (!formData.prenom.trim()) e.prenom = "Obligatoire";
+    else if (formData.prenom.trim().length < 2) e.prenom = "Minimum 2 caractères";
+    else if (!REGEX_NOM.test(formData.prenom.trim())) e.prenom = "Lettres uniquement";
     if (!formData.email.trim()) e.email = "Obligatoire";
     else if (!/\S+@\S+\.\S+/.test(formData.email)) e.email = "Email invalide";
 
     if (!formData.motDePasse) e.motDePasse = "Obligatoire";
     else if (formData.motDePasse.length < 8) e.motDePasse = "Minimum 8 caractères";
+    else if (formData.motDePasse.length > 72) e.motDePasse = "Maximum 72 caractères";
     else if (!/[A-Z]/.test(formData.motDePasse)) e.motDePasse = "Au moins 1 majuscule";
     else if (!/[0-9]/.test(formData.motDePasse)) e.motDePasse = "Au moins 1 chiffre";
 

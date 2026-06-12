@@ -12,7 +12,7 @@ export function FilmCard({ film }) {
         <img
           src={film.affiche}
           alt={film.titre}
-          onError={(e) => { e.target.src = "/placeholder-film.jpg"; }}
+          onError={(e) => { e.target.onerror = null; e.target.src = "/placeholder-film.svg"; }}
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
         />
       </div>
