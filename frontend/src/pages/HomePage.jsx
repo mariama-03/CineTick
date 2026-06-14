@@ -1,37 +1,26 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import toast from "react-hot-toast";
 import { Search, Calendar, ChevronLeft, ChevronRight } from "../components/icons";
 import { Header } from "../components/Header";
 import { Footer } from "../components/Footer";
-import { MovieCard } from "../components/MovieCard";
 import { Button } from "../components/Button";
-import { useAuth } from "../context/AuthContext";
-import { movies, genres } from "../data/movies";
+import { FilmList } from "../components/film/FilmList";
+import useFilms from "../hooks/useFilms";
+
+const FILMS_PAR_PAGE = 6;
 
 function HomePage() {
-  const { isAuthenticated } = useAuth();
-  const navigate = useNavigate();
+  const { films, loading, erreur } = useFilms({ page: 1, limit: 100 });
   const [selectedGenre, setSelectedGenre] = useState("Tous");
-  const [selectedDate, setSelectedDate] = useState("2026-04-26");
+  const [selectedDate, setSelectedDate] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
-  const moviesPerPage = 6;
 
-  const handleSelectShowtime = () => {
-    if (!isAuthenticated()) {
-      toast("Connectez-vous pour réserver une séance");
-      navigate("/login");
-      return;
-    }
-    toast("🎬 Réservation de séance — disponible au Sprint 2");
-  };
+  const genres = ["Tous", ...Array.from(new Set(films.map((f) => f.genre).filter(Boolean)))];
 
-  const filteredMovies =
-    selectedGenre === "Tous" ? movies : movies.filter((m) => m.genre === selectedGenre);
-
-  const totalPages = Math.ceil(filteredMovies.length / moviesPerPage);
-  const startIndex = (currentPage - 1) * moviesPerPage;
-  const displayedMovies = filteredMovies.slice(startIndex, startIndex + moviesPerPage);
+  const filteredFilms =
+    selectedGenre === "Tous" ? films : films.filter((f) => f.genre === selectedGenre);
+  const totalPages = Math.ceil(filteredFilms.length / FILMS_PAR_PAGE);
+  const startIndex = (currentPage - 1) * FILMS_PAR_PAGE;
+  const displayedFilms = filteredFilms.slice(startIndex, startIndex + FILMS_PAR_PAGE);
 
   return (
     <div className="min-h-screen flex flex-col bg-[#0D0D0D]">
@@ -80,9 +69,9 @@ function HomePage() {
               }}
               className="px-4 py-2 bg-[#1F2937] text-[#F5F5F5] rounded-lg border border-[#374151] focus:outline-none focus:ring-2 focus:ring-[#F5A623]"
             >
-              {genres.map((genre) => (
-                <option key={genre} value={genre}>
-                  {genre}
+              {genres.map((g) => (
+                <option key={g} value={g}>
+                  {g}
                 </option>
               ))}
             </select>
@@ -96,53 +85,31 @@ function HomePage() {
       </div>
 
       <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
-        <p className="text-center text-[#9CA3AF] text-xs mb-6">
-          Catalogue de démonstration — les films seront chargés depuis l'API au Sprint 2.
-        </p>
+        <FilmList films={displayedFilms} loading={loading} erreur={erreur} />
 
-        {displayedMovies.length > 0 ? (
-          <>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
-              {displayedMovies.map((movie) => (
-                <MovieCard key={movie.id} movie={movie} onSelectShowtime={handleSelectShowtime} />
-              ))}
-            </div>
+        {!loading && !erreur && totalPages > 1 && (
+          <div className="flex items-center justify-center gap-4 mt-8">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+              disabled={currentPage === 1}
+            >
+              <ChevronLeft className="w-5 h-5" />
+            </Button>
 
-            {totalPages > 1 && (
-              <div className="flex items-center justify-center gap-4">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                  disabled={currentPage === 1}
-                >
-                  <ChevronLeft className="w-5 h-5" />
-                </Button>
+            <span className="text-[#F5F5F5]">
+              Page {currentPage} sur {totalPages}
+            </span>
 
-                <span className="text-[#F5F5F5]">
-                  Page {currentPage} sur {totalPages}
-                </span>
-
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                  disabled={currentPage === totalPages}
-                >
-                  <ChevronRight className="w-5 h-5" />
-                </Button>
-              </div>
-            )}
-          </>
-        ) : (
-          <div className="text-center py-16">
-            <div className="mb-4">
-              <Search className="w-16 h-16 text-[#9CA3AF] mx-auto" />
-            </div>
-            <h3 className="text-xl font-semibold text-[#F5F5F5] mb-2">
-              Aucune séance disponible pour cette date
-            </h3>
-            <p className="text-[#9CA3AF]">Essayez une autre date ou un autre genre</p>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+              disabled={currentPage === totalPages}
+            >
+              <ChevronRight className="w-5 h-5" />
+            </Button>
           </div>
         )}
       </main>

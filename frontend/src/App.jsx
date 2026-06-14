@@ -2,10 +2,14 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { Toaster } from "react-hot-toast";
 import { useAuth } from "./context/AuthContext";
 import HomePage from "./pages/HomePage";
+import FilmDetailPage from "./pages/FilmDetailPage";
 import LoginPage from "./pages/auth/LoginPage";
 import RegisterPage from "./pages/auth/RegisterPage";
 import MonComptePage from "./pages/MonComptePage";
 import MesBilletsPage from "./pages/MesBilletsPage";
+import SelectSeatPage from "./pages/SelectSeatPage";
+import PaymentPage from "./pages/PaymentPage";
+import ConfirmationPage from "./pages/ConfirmationPage";
 import NotFoundPage from "./pages/NotFoundPage";
 import ProtectedRoute from "./components/common/ProtectedRoute";
 import Loader from "./components/common/Loader";
@@ -28,6 +32,7 @@ function App() {
       <Routes>
         {/* Routes publiques */}
         <Route path="/" element={<HomePage />} />
+        <Route path="/films/:id" element={<FilmDetailPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
 
@@ -35,7 +40,10 @@ function App() {
         <Route element={<ProtectedRoute />}>
           <Route path="/mon-compte" element={<MonComptePage />} />
           <Route path="/mes-billets" element={<MesBilletsPage />} />
-          {/* Les routes des sprints suivants s'ajouteront ici */}
+          {/* Parcours de réservation */}
+          <Route path="/reservation/:seanceId" element={<SelectSeatPage />} />
+          <Route path="/payment" element={<PaymentPage />} />
+          <Route path="/confirmation" element={<ConfirmationPage />} />
         </Route>
 
         {/* URL inconnue → page 404 */}

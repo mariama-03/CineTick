@@ -80,7 +80,7 @@ async function main() {
     create: {
       nom: "Diop", prenom: "Admin",
       email: "admin@cinetick.sn",
-      telephone: "771000001",
+      telephone: "+221771000001",
       motDePasse: adminHash,
       role: "ADMIN",
     },
@@ -92,7 +92,7 @@ async function main() {
     create: {
       nom: "Ndiaye", prenom: "Ibrahima",
       email: "agent.ndiaye@cinetick.sn",
-      telephone: "771000002",
+      telephone: "+221771000002",
       motDePasse: commonHash,
       role: "AGENT",
     },
@@ -104,7 +104,7 @@ async function main() {
     create: {
       nom: "Fall", prenom: "Aminata",
       email: "agent.fall@cinetick.sn",
-      telephone: "771000003",
+      telephone: "+221771000003",
       motDePasse: commonHash,
       role: "AGENT",
     },
@@ -113,27 +113,27 @@ async function main() {
   const [c1, c2, c3, c4, c5, c6] = await Promise.all([
     prisma.user.upsert({
       where: { email: "moussa.sarr@gmail.com" }, update: {},
-      create: { nom: "Sarr", prenom: "Moussa", email: "moussa.sarr@gmail.com", telephone: "771111001", motDePasse: commonHash, role: "CLIENT" },
+      create: { nom: "Sarr", prenom: "Moussa", email: "moussa.sarr@gmail.com", telephone: "+221771111001", motDePasse: commonHash, role: "CLIENT" },
     }),
     prisma.user.upsert({
       where: { email: "fatou.diallo@gmail.com" }, update: {},
-      create: { nom: "Diallo", prenom: "Fatou", email: "fatou.diallo@gmail.com", telephone: "771111002", motDePasse: commonHash, role: "CLIENT" },
+      create: { nom: "Diallo", prenom: "Fatou", email: "fatou.diallo@gmail.com", telephone: "+221771111002", motDePasse: commonHash, role: "CLIENT" },
     }),
     prisma.user.upsert({
       where: { email: "abdou.ba@gmail.com" }, update: {},
-      create: { nom: "Ba", prenom: "Abdou", email: "abdou.ba@gmail.com", telephone: "771111003", motDePasse: commonHash, role: "CLIENT" },
+      create: { nom: "Ba", prenom: "Abdou", email: "abdou.ba@gmail.com", telephone: "+221771111003", motDePasse: commonHash, role: "CLIENT" },
     }),
     prisma.user.upsert({
       where: { email: "aissatou.mbaye@gmail.com" }, update: {},
-      create: { nom: "Mbaye", prenom: "Aïssatou", email: "aissatou.mbaye@gmail.com", telephone: "771111004", motDePasse: commonHash, role: "CLIENT" },
+      create: { nom: "Mbaye", prenom: "Aïssatou", email: "aissatou.mbaye@gmail.com", telephone: "+221771111004", motDePasse: commonHash, role: "CLIENT" },
     }),
     prisma.user.upsert({
       where: { email: "omar.diagne@gmail.com" }, update: {},
-      create: { nom: "Diagne", prenom: "Omar", email: "omar.diagne@gmail.com", telephone: "771111005", motDePasse: commonHash, role: "CLIENT" },
+      create: { nom: "Diagne", prenom: "Omar", email: "omar.diagne@gmail.com", telephone: "+221771111005", motDePasse: commonHash, role: "CLIENT" },
     }),
     prisma.user.upsert({
       where: { email: "rokhaya.sy@gmail.com" }, update: {},
-      create: { nom: "Sy", prenom: "Rokhaya", email: "rokhaya.sy@gmail.com", telephone: "771111006", motDePasse: commonHash, role: "CLIENT" },
+      create: { nom: "Sy", prenom: "Rokhaya", email: "rokhaya.sy@gmail.com", telephone: "+221771111006", motDePasse: commonHash, role: "CLIENT" },
     }),
   ]);
 

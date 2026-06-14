@@ -129,7 +129,8 @@ exports.updateProfil = async (req, res, next) => {
       data: {
         ...(nom && { nom }),
         ...(prenom && { prenom }),
-        ...(telephone != null && telephone !== "" && { telephone }),
+        // telephone: null ou "" = demande explicite d'effacement (champ vidé côté front)
+        ...(telephone !== undefined && { telephone: telephone || null }),
       },
       select: { id:true, nom:true, prenom:true, email:true, telephone:true, role:true },
     });

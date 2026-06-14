@@ -13,8 +13,7 @@ function MesBilletsPage() {
           Mes billets
         </h1>
         <p className="text-[#9CA3AF]">
-          Tu n'as pas encore de billets. La réservation et tes billets QR arrivent au{" "}
-          <span className="text-[#F5A623]">Sprint 2</span>.
+          Tes billets et QR codes s'afficheront ici après chaque réservation confirmée.
         </p>
       </main>
       <Footer />
