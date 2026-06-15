@@ -1,14 +1,14 @@
-# 🎬 CinéTick — Système de Billetterie en Ligne
+# CineTick - Système de Billetterie en Ligne
 
 Projet académique réalisé dans le cadre du cours **MSI (Méthodes et Systèmes d'Information)**  
-École Supérieure Polytechnique — Université Cheikh Anta Diop (ESP/UCAD)  
-Année universitaire 2025–2026 · Superviseur : Dr. Samba Diaw
+École Supérieure Polytechnique - Université Cheikh Anta Diop (ESP/UCAD)  
+Année universitaire 2025-2026 · Superviseur : Dr. Samba Diaw
 
 **Équipe :** Mahuna Olympe ATCHATIN · Mohamed Aboubacar AW · Mariama Diallo · Manzidath Eniayeou
 
 ---
 
-## 📋 Table des matières
+## Table des matières
 
 - [Présentation du projet](#présentation-du-projet)
 - [Stack technique](#stack-technique)
@@ -24,7 +24,7 @@ Année universitaire 2025–2026 · Superviseur : Dr. Samba Diaw
 
 ## Présentation du projet
 
-CinéTick est une application web de réservation et de billetterie cinéma. Elle s'intègre de façon complémentaire à un système existant (Hypothèse H2 — intégration progressive) et couvre le parcours complet :
+CinéTick est une application web de réservation et de billetterie cinéma. Elle s'intègre de façon complémentaire à un système existant (Hypothèse H2 - intégration progressive) et couvre le parcours complet :
 
 **Recherche de films → Sélection de siège → Paiement Mobile Money (Wave) → Génération de ticket QR code → Contrôle d'accès par QR code**
 
@@ -34,12 +34,13 @@ CinéTick est une application web de réservation et de billetterie cinéma. Ell
 
 | Couche | Technologie |
 |---|---|
-| Frontend | React.js + Tailwind CSS v3 + Vite |
-| Backend | Node.js + Express |
+| Frontend | React 19 + Tailwind CSS v3 + Vite |
+| Backend | Node.js + Express 5 |
 | ORM | Prisma v6 + MySQL |
-| Auth | JWT |
-| Paiement | Wave API |
-| QR Code | qrcode.react / jsQR |
+| Auth | JWT (jsonwebtoken) |
+| Notifications | react-hot-toast |
+| Paiement | Wave API (simulé - Sprint 4) |
+| QR Code | qrcode.react / jsQR / react-webcam |
 | HTTP client | Axios |
 | Déploiement | Vercel (frontend) + Railway (backend + DB) |
 
@@ -71,7 +72,7 @@ git --version
 
 ```bash
 git clone https://github.com/Olympe976/CineTick.git
-cd cinetick
+cd CineTick
 ```
 
 ### 2. Installer les dépendances
@@ -121,6 +122,8 @@ cd backend
 npm run db:seed
 ```
 
+> ⚠️ Les séances sont générées à J+1…J+14 à partir de la date d'exécution du seed. **Relancer `npm run db:seed` avant chaque démo** pour avoir des séances futures.
+
 ### 7. Lancer les serveurs
 
 ```bash
@@ -151,7 +154,13 @@ JWT_EXPIRES_IN="7d"
 PORT=5000
 NODE_ENV=development
 
-# Wave API (paiement)
+# CORS - URL du frontend (ne pas changer en développement local)
+FRONTEND_URL=http://localhost:5173
+
+# Expiration des réservations non payées (en minutes, défaut : 15)
+RESERVATION_TTL_MINUTES=15
+
+# Wave API (paiement - Sprint 4)
 WAVE_API_KEY="ta_cle_wave"
 WAVE_API_URL="https://api.wave.com/v1"
 ```
@@ -166,16 +175,16 @@ Toutes les routes sont préfixées par `/api`. La documentation interactive Swag
 
 Les réponses suivent le format standard : `{ success, message, data }` (succès) ou `{ success, error, message }` (erreur).
 
-### Authentification — `/api/auth` (Sprint 1)
+### Authentification - `/api/auth` (Sprint 1)
 
 | Méthode | Route | Accès | Description |
 |---|---|---|---|
-| `POST` | `/auth/register` | Public (rate limit 10/15min) | Inscription — retourne token JWT + profil |
-| `POST` | `/auth/login` | Public (rate limit 10/15min) | Connexion — retourne token JWT + profil |
+| `POST` | `/auth/register` | Public (rate limit 10/15min) | Inscription - retourne token JWT + profil |
+| `POST` | `/auth/login` | Public (rate limit 10/15min) | Connexion - retourne token JWT + profil |
 | `GET` | `/auth/me` | Connecté | Profil de l'utilisateur courant |
 | `PUT` | `/auth/profil` | Connecté | Modifier nom, prénom, téléphone |
 
-### Films — `/api/films` (Sprint 2)
+### Films - `/api/films` (Sprint 2)
 
 | Méthode | Route | Accès | Description |
 |---|---|---|---|
@@ -186,15 +195,15 @@ Les réponses suivent le format standard : `{ success, message, data }` (succès
 | `PATCH` | `/films/:id/toggle` | ADMIN | Activer / désactiver (soft delete) |
 | `DELETE` | `/films/:id` | ADMIN | Supprimer (refusé en 409 si des séances existent) |
 
-### Salles — `/api/salles` (Sprint 2)
+### Salles - `/api/salles` (Sprint 2)
 
 | Méthode | Route | Accès | Description |
 |---|---|---|---|
 | `GET` | `/salles` | ADMIN | Liste des salles |
 | `GET` | `/salles/:id` | ADMIN | Détail + sièges |
-| `POST` | `/salles` | ADMIN | Créer une salle — les sièges (A1→Xn) sont générés automatiquement en transaction |
+| `POST` | `/salles` | ADMIN | Créer une salle - les sièges (A1 vers Xn) sont générés automatiquement en transaction |
 
-### Séances — `/api/seances` (Sprint 2)
+### Séances - `/api/seances` (Sprint 2)
 
 | Méthode | Route | Accès | Description |
 |---|---|---|---|
@@ -205,26 +214,26 @@ Les réponses suivent le format standard : `{ success, message, data }` (succès
 | `PUT` | `/seances/:id` | ADMIN | Modifier (vérification de conflit incluse) |
 | `DELETE` | `/seances/:id` | ADMIN | Supprimer (annule les réservations liées) |
 
-### Réservations — `/api/reservations` (Sprint 2)
+### Réservations - `/api/reservations` (Sprint 2)
 
 | Méthode | Route | Accès | Description |
 |---|---|---|---|
-| `POST` | `/reservations` | Connecté | Créer (body : `{ seanceId, siegeIds[] }`) — billets QR générés, verrou anti double-réservation |
+| `POST` | `/reservations` | Connecté | Créer (body : `{ seanceId, siegeIds[] }`) - billets QR générés, verrou anti double-réservation |
 | `GET` | `/reservations` | Connecté | Mes réservations |
 | `GET` | `/reservations/:id` | Propriétaire ou ADMIN | Détail d'une réservation |
-| `PATCH` | `/reservations/:id/annuler` | Propriétaire ou ADMIN | Annuler (libère les sièges) |
+| `PATCH` | `/reservations/:id/annuler` | Propriétaire ou ADMIN | Annuler une réservation EN_ATTENTE (libère les sièges) |
 
-### Paiements — `/api/paiements` (Sprint 2)
+### Paiements - `/api/paiements` (Sprint 2)
 
 | Méthode | Route | Accès | Description |
 |---|---|---|---|
-| `POST` | `/paiements` | Connecté | Payer une réservation (body : `{ reservationId, methode? }`) — paiement **simulé** pour l'instant |
+| `POST` | `/paiements` | Connecté | Payer une réservation (body : `{ reservationId, methode? }`) - paiement **simulé** pour l'instant |
 
 ---
 
 ## Commandes utiles
 
-### Backend — npm
+### Backend - npm
 
 | Commande | Description |
 |---|---|
@@ -236,8 +245,11 @@ Les réponses suivent le format standard : `{ success, message, data }` (succès
 | `npm run swagger` | Génère `swagger_output.json` (doc API) |
 | `npm run swagger:dev` | Génère la doc puis lance le serveur (nodemon) |
 | `npm run db:seed` | Alimente la base avec les données initiales |
+| `npm run db:migrate` | Crée et applique une nouvelle migration Prisma |
+| `npm run db:generate` | Régénère le Prisma Client |
+| `npm run db:studio` | Ouvre Prisma Studio (interface graphique de la base) |
 
-### Prisma
+### Prisma (commandes directes)
 
 | Commande | Description |
 |---|---|
@@ -251,7 +263,7 @@ Les réponses suivent le format standard : `{ success, message, data }` (succès
 | `npx prisma validate` | Vérifie la validité du fichier `schema.prisma` |
 | `npx prisma format` | Formate le fichier `schema.prisma` |
 
-### Frontend — npm
+### Frontend - npm
 
 | Commande | Description |
 |---|---|
@@ -264,8 +276,8 @@ Les réponses suivent le format standard : `{ success, message, data }` (succès
 
 | Commande | Description |
 |---|---|
-| `node -e "require('crypto').randomBytes(64).toString('hex')" ` | Génère un JWT_SECRET sécurisé |
-| `npx kill-port 3000` | Libère le port 3000 si bloqué |
+| `node -e "require('crypto').randomBytes(64).toString('hex')"` | Génère un JWT_SECRET sécurisé |
+| `npx kill-port 5000` | Libère le port 5000 si bloqué |
 
 ---
 
@@ -278,7 +290,7 @@ Le projet suit le modèle **Git Flow simplifié** :
 | Branche | Rôle |
 |---|---|
 | `main` | Code stable, prêt pour la démo / production |
-| `develop` | Branche d'intégration — **c'est ici qu'on merge les features** |
+| `develop` | Branche d'intégration - **c'est ici qu'on merge les features** |
 | `feature/<nom>` | Développement d'une fonctionnalité |
 | `fix/<nom>` | Correction d'un bug |
 | `hotfix/<nom>` | Correction urgente directement sur `main` |
@@ -333,7 +345,7 @@ La description doit être courte (max ~72 caractères), au présent, sans majusc
 
 #### Types autorisés
 
-##### `feat` — Nouvelle fonctionnalité
+##### `feat` - Nouvelle fonctionnalité
 
 Utilisé quand tu ajoutes quelque chose qui n'existait pas encore : une nouvelle route, un nouveau composant, une nouvelle page, un nouveau comportement.
 
@@ -347,7 +359,7 @@ git commit -m "feat: ajout de la page de sélection de siège"
 
 ---
 
-##### `fix` — Correction de bug
+##### `fix` - Correction de bug
 
 Utilisé quand tu corriges quelque chose qui ne fonctionnait pas comme prévu : erreur serveur, comportement inattendu, crash, mauvaise valeur retournée.
 
@@ -361,7 +373,7 @@ git commit -m "fix: erreur 500 sur POST /paiements/webhook"
 
 ---
 
-##### `chore` — Maintenance et configuration
+##### `chore` - Maintenance et configuration
 
 Utilisé pour tout ce qui ne touche pas au code métier : installation de packages, modification de config, mise à jour de dépendances, ajout de scripts npm, configuration Git.
 
@@ -375,7 +387,7 @@ git commit -m "chore: initialisation du projet Vite + React"
 
 ---
 
-##### `docs` — Documentation
+##### `docs` - Documentation
 
 Utilisé uniquement pour les modifications de fichiers de documentation : README, commentaires de code, fichiers `.md`, JSDoc.
 
@@ -388,11 +400,11 @@ git commit -m "docs: ajout du .env.example"
 
 ---
 
-##### `style` — Mise en forme (sans logique)
+##### `style` - Mise en forme (sans logique)
 
 Utilisé pour les changements purement visuels ou de formatage qui ne modifient pas le comportement du code : indentation, espaces, virgules, ordre des imports, renommage de variables CSS.
 
-> ⚠️ `style` ne concerne **pas** le CSS ou le design de l'interface — pour ça, utilise `feat` ou `refactor`.
+> ⚠️ `style` ne concerne **pas** le CSS ou le design de l'interface - pour ça, utilise `feat` ou `refactor`.
 
 ```bash
 git commit -m "style: reformatage du fichier controllers/auth.js"
@@ -403,7 +415,7 @@ git commit -m "style: réorganisation des imports dans App.jsx"
 
 ---
 
-##### `refactor` — Refactorisation
+##### `refactor` - Refactorisation
 
 Utilisé quand tu restructures ou réécris du code existant **sans changer son comportement** : découper une fonction trop longue, extraire un composant réutilisable, renommer une variable pour plus de clarté, simplifier une logique.
 
@@ -411,12 +423,12 @@ Utilisé quand tu restructures ou réécris du code existant **sans changer son 
 git commit -m "refactor: extraction de la logique JWT dans un service dédié"
 git commit -m "refactor: découpage du composant Reservation en sous-composants"
 git commit -m "refactor: remplacement des callbacks par async/await dans userController"
-git commit -m "refactor: centralisation des appels API dans le dossier services/"
+git commit -m "refactor: centralisation des appels API dans le dossier api/"
 ```
 
 ---
 
-##### `test` — Tests
+##### `test` - Tests
 
 Utilisé quand tu ajoutes, modifies ou corrige des tests unitaires ou d'intégration, ou des fichiers de collection Postman.
 
@@ -454,33 +466,92 @@ git commit -m "test: vérification du comportement du middleware auth sur routes
 ## Structure du projet
 
 ```
-cinetick/
+CineTick/
 ├── backend/
 │   ├── prisma/
-│   │   ├── schema.prisma       # Schéma de la base de données
-│   │   ├── seed.js             # Données initiales
-│   │   └── migrations/         # Historique des migrations
+│   │   ├── schema.prisma        # Schéma de la base de données
+│   │   ├── seed.js              # Données initiales
+│   │   └── migrations/          # Historique des migrations
 │   ├── src/
-│   │   ├── controllers/        # Logique métier des routes
-│   │   ├── middlewares/        # Auth JWT, gestion d'erreurs
-│   │   ├── routes/             # Définition des endpoints API
-│   │   ├── validators/         # Validation des données entrantes
-│   │   └── utils/              # Fonctions utilitaires
+│   │   ├── config/
+│   │   │   ├── db.js            # Instance Prisma Client partagée
+│   │   │   └── swagger-autogen.js
+│   │   ├── controllers/         # Logique métier des routes
+│   │   │   ├── auth.controller.js
+│   │   │   ├── film.controller.js
+│   │   │   ├── paiement.controller.js
+│   │   │   ├── reservation.controller.js
+│   │   │   ├── salle.controller.js
+│   │   │   └── seance.controller.js
+│   │   ├── jobs/
+│   │   │   └── expiration.job.js  # Expire les réservations EN_ATTENTE non payées (TTL 15 min)
+│   │   ├── middlewares/
+│   │   │   ├── admin.js         # Vérification du rôle ADMIN
+│   │   │   ├── auth.js          # Vérification du token JWT
+│   │   │   └── errorHandler.js  # Gestionnaire d'erreurs global
+│   │   ├── routes/              # Définition des endpoints API
+│   │   │   ├── auth.routes.js
+│   │   │   ├── film.routes.js
+│   │   │   ├── paiement.routes.js
+│   │   │   ├── reservation.routes.js
+│   │   │   ├── salle.routes.js
+│   │   │   └── seance.routes.js
+│   │   └── utils/
+│   │       ├── constants.js     # Constantes partagées (STATUTS_OCCUPANTS)
+│   │       ├── response.js      # Helpers sendSuccess / sendError
+│   │       └── validators.js    # Règles de validation express-validator
 │   ├── tests/
-│   │   └── auth.test.js        # Tests d'intégration routes auth
-│   ├── server.js               # Point d'entrée Express
-│   ├── .env                    # Variables d'environnement (non commité)
-│   ├── .env.example            # Template des variables d'environnement
+│   │   ├── auth.test.js
+│   │   ├── films.test.js
+│   │   ├── salles.test.js
+│   │   ├── seances.test.js
+│   │   └── reservation.test.js
+│   ├── server.js                # Point d'entrée Express
+│   ├── .env                     # Variables d'environnement (non commité)
+│   ├── .env.example             # Template des variables d'environnement
 │   └── package.json
 │
 ├── frontend/
 │   ├── public/
+│   │   └── placeholder-film.svg # Fallback affiché si une affiche de film est introuvable
 │   ├── src/
-│   │   ├── components/         # Composants React réutilisables
-│   │   ├── pages/              # Pages principales (Home, Login, Booking…)
-│   │   ├── context/            # AuthContext (état global)
-│   │   ├── services/           # Appels API via Axios
-│   │   └── main.jsx            # Point d'entrée React
+│   │   ├── api/                 # Couche d'appels HTTP (Axios)
+│   │   │   ├── auth.api.js
+│   │   │   ├── axiosConfig.js   # Instance Axios + intercepteur token
+│   │   │   ├── booking.api.js   # Réservation et paiement
+│   │   │   ├── films.api.js
+│   │   │   └── seance.api.js
+│   │   ├── components/
+│   │   │   ├── common/
+│   │   │   │   ├── Loader.jsx
+│   │   │   │   ├── PasswordChecklist.jsx
+│   │   │   │   └── ProtectedRoute.jsx
+│   │   │   ├── film/
+│   │   │   │   ├── FilmCard.jsx
+│   │   │   │   └── FilmList.jsx
+│   │   │   └── seance/
+│   │   │       └── SeanceSelector.jsx
+│   │   ├── context/
+│   │   │   └── AuthContext.jsx  # État global d'authentification
+│   │   ├── hooks/
+│   │   │   ├── useFilms.js
+│   │   │   └── useSeances.js
+│   │   ├── pages/
+│   │   │   ├── auth/
+│   │   │   │   ├── LoginPage.jsx
+│   │   │   │   └── RegisterPage.jsx
+│   │   │   ├── ConfirmationPage.jsx
+│   │   │   ├── FilmDetailPage.jsx
+│   │   │   ├── HomePage.jsx
+│   │   │   ├── MesBilletsPage.jsx
+│   │   │   ├── MonComptePage.jsx
+│   │   │   ├── NotFoundPage.jsx
+│   │   │   ├── PaymentPage.jsx
+│   │   │   └── SelectSeatPage.jsx
+│   │   ├── utils/
+│   │   │   └── formatDate.js    # formatDuree, formatHeure, formatDateLong
+│   │   ├── App.jsx              # Routage principal
+│   │   └── main.jsx             # Point d'entrée React
 │   ├── index.html
 │   ├── tailwind.config.js
 │   ├── vite.config.js
@@ -494,3 +565,5 @@ cinetick/
 > **Note Prisma :** Ce projet utilise **Prisma v6** (et non v7) pour assurer la compatibilité avec MySQL sans adapter supplémentaire. Ne pas upgrader vers Prisma v7 sans concertation de l'équipe.
 
 > **Note Tailwind :** Ce projet utilise **Tailwind CSS v3** (et non v4). Ne pas upgrader sans concertation de l'équipe.
+
+> **Note Express :** Ce projet utilise **Express 5**. La gestion des erreurs async est native (plus besoin de try/catch systématique dans les middlewares). Ne pas rétrograder vers Express 4.
