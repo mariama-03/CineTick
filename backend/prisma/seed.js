@@ -320,7 +320,7 @@ async function main() {
     ];
 
     // Helper pour créer une réservation complète
-    async function creerReservation({ userId, seanceId, sieges, statut, montant, waveId }) {
+    async function creerReservation({ userId, seanceId, sieges, statut, montant, transactionId }) {
       const resa = await prisma.reservation.create({
         data: { userId, seanceId, statut },
       });
@@ -345,7 +345,8 @@ async function main() {
             montant,
             methode: "WAVE",
             statut: statut === "CONFIRMEE" ? "SUCCES" : "REMBOURSE",
-            waveTransactionId: waveId || `WAVE-${crypto.randomUUID().slice(0, 8).toUpperCase()}`,
+            transactionId: transactionId || `SEED-${crypto.randomUUID().slice(0, 8).toUpperCase()}`,
+            referenceLocale: `CINETICK-${resa.id}-SEED`,
           },
         });
       }
@@ -358,49 +359,49 @@ async function main() {
       userId: c1.id, seanceId: s_bp_passee.id,
       sieges: [siegesLumiere[0], siegesLumiere[1]], // A1, A2
       statut: "CONFIRMEE", montant: 7000,
-      waveId: "WAVE-A1B2C3D4",
+      transactionId: "WAVE-A1B2C3D4",
     });
 
     await creerReservation({
       userId: c2.id, seanceId: s_bp_passee.id,
       sieges: [siegesLumiere[10], siegesLumiere[11]], // B1, B2
       statut: "CONFIRMEE", montant: 7000,
-      waveId: "WAVE-E5F6G7H8",
+      transactionId: "WAVE-E5F6G7H8",
     });
 
     await creerReservation({
       userId: c3.id, seanceId: s_tg_passee.id,
       sieges: [siegesLumiere[5], siegesLumiere[6], siegesLumiere[7]], // A6, A7, A8
       statut: "CONFIRMEE", montant: 10500,
-      waveId: "WAVE-I9J0K1L2",
+      transactionId: "WAVE-I9J0K1L2",
     });
 
     await creerReservation({
       userId: c4.id, seanceId: s_av_passee.id,
       sieges: [siegesEtoile[20], siegesEtoile[21]], // C9, C10
       statut: "CONFIRMEE", montant: 6000,
-      waveId: "WAVE-M3N4O5P6",
+      transactionId: "WAVE-M3N4O5P6",
     });
 
     await creerReservation({
       userId: c5.id, seanceId: s_ee_passee.id,
       sieges: [siegesEtoile[0], siegesEtoile[1], siegesEtoile[2]], // A1, A2, A3
       statut: "CONFIRMEE", montant: 9000,
-      waveId: "WAVE-Q7R8S9T0",
+      transactionId: "WAVE-Q7R8S9T0",
     });
 
     await creerReservation({
       userId: c1.id, seanceId: s_vip_passee.id,
       sieges: [siegesVIP[0], siegesVIP[1]], // VIP A1, A2
       statut: "CONFIRMEE", montant: 15000,
-      waveId: "WAVE-U1V2W3X4",
+      transactionId: "WAVE-U1V2W3X4",
     });
 
     await creerReservation({
       userId: c6.id, seanceId: s_sp_passee.id,
       sieges: [siegesLumiere[30], siegesLumiere[31]], // D1, D2
       statut: "CONFIRMEE", montant: 7000,
-      waveId: "WAVE-Y5Z6A7B8",
+      transactionId: "WAVE-Y5Z6A7B8",
     });
 
     // ── Réservation ANNULÉE (avec paiement REMBOURSE) ──
@@ -408,7 +409,7 @@ async function main() {
       userId: c2.id, seanceId: s_tg_passee.id,
       sieges: [siegesLumiere[20]], // C1
       statut: "ANNULEE", montant: 3500,
-      waveId: "WAVE-C9D0E1F2",
+      transactionId: "WAVE-C9D0E1F2",
     });
 
     // ── Réservations EN_ATTENTE (sans paiement, séances futures) ──
