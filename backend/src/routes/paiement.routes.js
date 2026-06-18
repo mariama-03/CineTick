@@ -2,17 +2,22 @@ const express = require("express");
 const router = express.Router();
 const paiementController = require("../controllers/paiement.controller");
 const authMiddleware = require("../middlewares/auth");
-const { createPaiementValidation, handleValidationErrors } = require("../utils/validators");
+const { paiementValidation, handleValidationErrors } = require("../utils/validators");
 
-// POST /api/paiements — Payer une réservation (confirme la réservation)
-router.post("/", authMiddleware, createPaiementValidation, handleValidationErrors, (req, res, next) => {
-  /* #swagger.tags = ['Paiements']
-     #swagger.summary = 'Payer une réservation (Wave simulé) — passe la réservation en CONFIRMEE'
-     #swagger.security = [{ "bearerAuth": [] }]
-     #swagger.responses[201] = { schema: { $ref: '#/definitions/SuccessResponse' } }
-     #swagger.responses[409] = { schema: { $ref: '#/definitions/ErrorResponse' } }
-  */
-  next();
-}, paiementController.payerReservation);
+// POST /api/paiements/initier — initie le paiement PayDunya, retourne urlPaiement
+router.post(
+  "/initier",
+  authMiddleware,
+  paiementValidation,
+  handleValidationErrors,
+  paiementController.initier
+);
+
+// POST /api/paiements/webhook — notification IPN PayDunya (pas d'auth JWT)
+// ⚠️ Ne pas ajouter authMiddleware ici — PayDunya n'envoie pas de token Bearer
+router.post("/webhook", paiementController.webhook);
+
+// GET /api/paiements/statut/:reservationId — polling frontend post-paiement
+router.get("/statut/:reservationId", authMiddleware, paiementController.getStatut);
 
 module.exports = router;
