@@ -6,7 +6,7 @@ import { Header } from "../components/Header";
 import { Footer } from "../components/Footer";
 import { Button } from "../components/Button";
 import Loader from "../components/common/Loader";
-import { getSeanceById, createReservation } from "../api/booking.api";
+import { getSeanceById, createReservation } from "../api/reservation.api";
 import { getDisponibilite } from "../api/seance.api";
 
 function formatDateHeure(iso) {
@@ -87,7 +87,7 @@ function SelectSeatPage() {
       const res = await createReservation({ seanceId: Number(seanceId), siegeIds: selected });
       const { reservation, montant } = res.data.data;
       localStorage.setItem("reservation", JSON.stringify({ id: reservation.id, montant }));
-      navigate("/payment");
+      navigate("/paiement");
     } catch (err) {
       toast.error(err.response?.data?.message || "Impossible de créer la réservation.");
     } finally {

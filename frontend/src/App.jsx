@@ -8,7 +8,7 @@ import RegisterPage from "./pages/auth/RegisterPage";
 import MonComptePage from "./pages/MonComptePage";
 import MesBilletsPage from "./pages/MesBilletsPage";
 import SelectSeatPage from "./pages/SelectSeatPage";
-import PaymentPage from "./pages/PaymentPage";
+import PaiementPage from "./pages/PaiementPage";
 import ConfirmationPage from "./pages/ConfirmationPage";
 import NotFoundPage from "./pages/NotFoundPage";
 import ProtectedRoute from "./components/common/ProtectedRoute";
@@ -17,8 +17,6 @@ import Loader from "./components/common/Loader";
 function App() {
   const { loading } = useAuth();
 
-  // Pendant la vérification de session au démarrage, afficher un loader
-  // (évite un flash "non connecté" avant de savoir si l'utilisateur l'est)
   if (loading) return <Loader fullscreen message="Chargement..." />;
 
   return (
@@ -42,8 +40,9 @@ function App() {
           <Route path="/mes-billets" element={<MesBilletsPage />} />
           {/* Parcours de réservation */}
           <Route path="/reservation/:seanceId" element={<SelectSeatPage />} />
-          <Route path="/payment" element={<PaymentPage />} />
-          <Route path="/confirmation" element={<ConfirmationPage />} />
+          <Route path="/paiement" element={<PaiementPage />} />
+          <Route path="/paiement/echec" element={<PaiementPage />} />
+          <Route path="/confirmation/:reservationId" element={<ConfirmationPage />} />
         </Route>
 
         {/* URL inconnue → page 404 */}
