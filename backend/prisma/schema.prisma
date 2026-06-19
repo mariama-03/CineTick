@@ -97,14 +97,15 @@ model Billet {
 }
 
 model Paiement {
-  id              Int           @id @default(autoincrement())
-  reservationId   Int           @unique
-  montant         Decimal       @db.Decimal(10, 2)
-  methode         String        @default("WAVE")
+  id              Int            @id @default(autoincrement())
+  reservationId   Int            @unique
+  montant         Decimal        @db.Decimal(10, 2)
+  methode         String?
   statut          StatutPaiement @default(EN_ATTENTE)
-  waveTransactionId String?
-  createdAt       DateTime      @default(now())
-  reservation     Reservation   @relation(fields: [reservationId], references: [id])
+  transactionId   String?
+  referenceLocale String         @unique
+  createdAt       DateTime       @default(now())
+  reservation     Reservation    @relation(fields: [reservationId], references: [id])
 }
 
 enum StatutPaiement {

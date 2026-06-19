@@ -38,7 +38,8 @@ CinéTick est une application web de réservation et de billetterie cinéma. Ell
 | Backend | Node.js + Express |
 | ORM | Prisma v6 + MySQL |
 | Auth | JWT |
-| Paiement | Wave API |
+| Paiement | PayDunya (agrégateur Wave + Orange Money + Carte) |
+| Email | Resend |
 | QR Code | qrcode.react / jsQR |
 | HTTP client | Axios |
 | Déploiement | Vercel (frontend) + Railway (backend + DB) |
@@ -114,6 +115,15 @@ npx prisma migrate dev
 
 Cette commande crée toutes les tables à partir du schéma `prisma/schema.prisma`.
 
+> ⚠️ **Migration avec données existantes** — certaines migrations (ex : ajout d'une colonne `NOT NULL` sans valeur par défaut) ne peuvent pas s'appliquer si la base contient déjà des données. Dans ce cas, utiliser la procédure complète ci-dessous :
+>
+> ```bash
+> npx prisma migrate reset   # remet la base à zéro et applique toutes les migrations
+> npm run db:seed            # recrée les données de démo
+> ```
+>
+> `migrate reset` supprime toutes les données — à n'utiliser qu'en développement.
+
 ### 6. Alimenter la base avec les données initiales (seed)
 
 ```bash
@@ -151,9 +161,20 @@ JWT_EXPIRES_IN="7d"
 PORT=5000
 NODE_ENV=development
 
-# Wave API (paiement)
-WAVE_API_KEY="ta_cle_wave"
-WAVE_API_URL="https://api.wave.com/v1"
+# URLs (utilisées pour les redirections PayDunya et les emails)
+FRONTEND_URL="http://localhost:5173"
+BACKEND_URL="http://localhost:5000"
+
+# PayDunya — agrégateur de paiement (3 clés dans dashboard PayDunya → Paramètres → API)
+# Sandbox : https://app.paydunya.com/sandbox-api/v1
+PAYDUNYA_API_URL="https://app.paydunya.com/sandbox-api/v1"
+PAYDUNYA_MASTER_KEY="ta_master_key_paydunya"
+PAYDUNYA_PRIVATE_KEY="ta_private_key_paydunya"
+PAYDUNYA_TOKEN="ton_token_paydunya"
+PAYDUNYA_WEBHOOK_SECRET="ton_secret_webhook_paydunya"
+
+# Resend — emails transactionnels (resend.com, 100 emails/jour gratuits)
+RESEND_API_KEY="re_xxxxxxxxxxxx"
 ```
 
 > ⚠️ Ne commite **jamais** le fichier `.env`. Il est déjà dans le `.gitignore`.
@@ -214,11 +235,13 @@ Les réponses suivent le format standard : `{ success, message, data }` (succès
 | `GET` | `/reservations/:id` | Propriétaire ou ADMIN | Détail d'une réservation |
 | `PATCH` | `/reservations/:id/annuler` | Propriétaire ou ADMIN | Annuler (libère les sièges) |
 
-### Paiements — `/api/paiements` (Sprint 2)
+### Paiements — `/api/paiements` (Sprint 4)
 
 | Méthode | Route | Accès | Description |
 |---|---|---|---|
-| `POST` | `/paiements` | Connecté | Payer une réservation (body : `{ reservationId, methode? }`) — paiement **simulé** pour l'instant |
+| `POST` | `/paiements/initier` | Connecté | Initier un paiement PayDunya — retourne `{ urlPaiement }` pour redirection |
+| `POST` | `/paiements/webhook` | Public (signature HMAC) | Webhook PayDunya — confirme la réservation après paiement réussi |
+| `GET` | `/paiements/statut/:reservationId` | Propriétaire | Statut du paiement + billets si confirmé (utilisé pour le polling frontend) |
 
 ---
 

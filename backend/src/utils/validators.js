@@ -195,10 +195,11 @@ const createReservationValidation = [
   body("siegeIds.*").isInt({ min: 1 }).withMessage("Identifiant de siège invalide"),
 ];
 
-// Règles de validation pour un paiement
-const createPaiementValidation = [
-  body("reservationId").notEmpty().withMessage("reservationId est obligatoire").isInt({ min: 1 }).withMessage("reservationId invalide"),
-  body("methode").optional().isIn(["WAVE", "ORANGE_MONEY", "CARTE"]).withMessage("Méthode de paiement invalide"),
+// Règles de validation pour POST /paiements/initier
+// La méthode de paiement n'est plus envoyée par le client — elle est choisie
+// sur la page hébergée par PayDunya et renseignée par le webhook après confirmation
+const paiementValidation = [
+  body("reservationId").isInt({ min: 1 }).withMessage("reservationId invalide"),
 ];
 
-module.exports = { registerValidation, loginValidation, updateProfilValidation, createFilmValidation, updateFilmValidation, createSalleValidation, createSeanceValidation, updateSeanceValidation, createReservationValidation, createPaiementValidation, handleValidationErrors };
+module.exports = { registerValidation, loginValidation, updateProfilValidation, createFilmValidation, updateFilmValidation, createSalleValidation, createSeanceValidation, updateSeanceValidation, createReservationValidation, paiementValidation, handleValidationErrors };
