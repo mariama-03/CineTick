@@ -6,8 +6,8 @@ import { Header } from "../components/Header";
 import { Footer } from "../components/Footer";
 import { Button } from "../components/Button";
 import Loader from "../components/common/Loader";
-import { getSeanceById, createReservation } from "../api/booking.api";
-import { getDisponibilite } from "../api/seance.api";
+import { createReservation } from "../api/booking.api";
+import { getSeanceById, getDisponibilite } from "../api/seance.api";
 
 function formatDateHeure(iso) {
   const d = new Date(iso);

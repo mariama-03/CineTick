@@ -7,7 +7,7 @@ import LoginPage from "./pages/auth/LoginPage";
 import RegisterPage from "./pages/auth/RegisterPage";
 import MonComptePage from "./pages/MonComptePage";
 import MesBilletsPage from "./pages/MesBilletsPage";
-import SelectSeatPage from "./pages/SelectSeatPage";
+import ReservationPage from "./pages/ReservationPage";
 import PaymentPage from "./pages/PaymentPage";
 import ConfirmationPage from "./pages/ConfirmationPage";
 import NotFoundPage from "./pages/NotFoundPage";
@@ -41,7 +41,7 @@ function App() {
           <Route path="/mon-compte" element={<MonComptePage />} />
           <Route path="/mes-billets" element={<MesBilletsPage />} />
           {/* Parcours de réservation */}
-          <Route path="/reservation/:seanceId" element={<SelectSeatPage />} />
+          <Route path="/reservation/:seanceId" element={<ReservationPage />} />
           <Route path="/payment" element={<PaymentPage />} />
           <Route path="/confirmation" element={<ConfirmationPage />} />
         </Route>
