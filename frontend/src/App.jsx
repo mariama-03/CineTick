@@ -10,6 +10,7 @@ import MesBilletsPage from "./pages/MesBilletsPage";
 import ReservationPage from "./pages/ReservationPage";
 import PaymentPage from "./pages/PaymentPage";
 import ConfirmationPage from "./pages/ConfirmationPage";
+import ScannerPage from "./pages/ScannerPage";
 import NotFoundPage from "./pages/NotFoundPage";
 import ProtectedRoute from "./components/common/ProtectedRoute";
 import Loader from "./components/common/Loader";
@@ -44,6 +45,11 @@ function App() {
           <Route path="/reservation/:seanceId" element={<ReservationPage />} />
           <Route path="/payment" element={<PaymentPage />} />
           <Route path="/confirmation" element={<ConfirmationPage />} />
+        </Route>
+
+        {/* Contrôle d'accès — réservé AGENT + ADMIN (Sprint 5) */}
+        <Route element={<ProtectedRoute rolesAutorises={["AGENT", "ADMIN"]} />}>
+          <Route path="/scanner" element={<ScannerPage />} />
         </Route>
 
         {/* URL inconnue → page 404 */}

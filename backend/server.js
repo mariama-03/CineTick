@@ -14,6 +14,7 @@ const salleRoutes = require("./src/routes/salle.routes");
 const seanceRoutes = require("./src/routes/seance.routes");
 const reservationRoutes = require("./src/routes/reservation.routes");
 const paiementRoutes = require("./src/routes/paiement.routes");
+const qrRoutes = require("./src/routes/qr.routes");
 
 // Import du gestionnaire d'erreurs (toujours le dernier middleware)
 const errorHandler = require("./src/middlewares/errorHandler");
@@ -112,6 +113,9 @@ app.use("/api/reservations", reservationRoutes);
 
 // Paiements : /api/paiements (utilisateur connecté)
 app.use("/api/paiements", paiementRoutes);
+
+// QR / Contrôle d'accès : /api/qr (agent + admin) — Sprint 5
+app.use("/api/qr", qrRoutes);
 
 
 

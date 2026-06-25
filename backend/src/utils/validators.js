@@ -201,4 +201,13 @@ const createPaiementValidation = [
   body("methode").optional().isIn(["WAVE", "ORANGE_MONEY", "CARTE"]).withMessage("Méthode de paiement invalide"),
 ];
 
-module.exports = { registerValidation, loginValidation, updateProfilValidation, createFilmValidation, updateFilmValidation, createSalleValidation, createSeanceValidation, updateSeanceValidation, createReservationValidation, createPaiementValidation, handleValidationErrors };
+// Règles de validation pour la validation d'un QR code (Sprint 5)
+// Le qrCode est un UUID v4 généré par crypto.randomUUID() à la création du billet.
+const qrValidation = [
+  body("qrCode")
+    .trim()
+    .notEmpty().withMessage("Le code QR est obligatoire")
+    .isUUID().withMessage("Format de code QR invalide"),
+];
+
+module.exports = { registerValidation, loginValidation, updateProfilValidation, createFilmValidation, updateFilmValidation, createSalleValidation, createSeanceValidation, updateSeanceValidation, createReservationValidation, createPaiementValidation, qrValidation, handleValidationErrors };

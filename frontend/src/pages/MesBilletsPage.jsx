@@ -142,7 +142,7 @@ function MesBilletsPage() {
                     <div className="flex flex-wrap gap-3 mt-4 pt-4 border-t border-[#374151]">
                       {billets.map((b) => (
                         <div key={b.id} className="text-center">
-                          <div className="bg-white p-2 rounded-lg">
+                          <div className={`bg-white p-2 rounded-lg ${b.utilise ? "opacity-40" : ""}`}>
                             <img
                               src={`https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${encodeURIComponent(
                                 b.qrCode
@@ -152,6 +152,15 @@ function MesBilletsPage() {
                             />
                           </div>
                           <p className="text-xs text-[#F5A623] mt-1">{b.siege?.numero}</p>
+                          {b.utilise ? (
+                            <span className="inline-block mt-1 text-[10px] bg-gray-500/20 text-gray-400 px-2 py-0.5 rounded">
+                              Utilisé le {new Date(b.utiliseAt).toLocaleString("fr-FR")}
+                            </span>
+                          ) : (
+                            <span className="inline-block mt-1 text-[10px] bg-green-500/20 text-green-400 px-2 py-0.5 rounded">
+                              Valide — non utilisé
+                            </span>
+                          )}
                         </div>
                       ))}
                     </div>
